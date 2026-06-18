@@ -12,9 +12,11 @@ class Engine:
             config = {}
         initial_balance = config.get("initial_balance", 10000.0)
         leverage = config.get("leverage", 1.0)
+        slippage = config.get("slippage", 0.0)
+        commission = config.get("commission", 0.0)
         
         self.data_loader = DataLoader(data_path, timeframe)
-        self.broker = Broker(initial_balance=initial_balance, leverage=leverage)
+        self.broker = Broker(initial_balance=initial_balance, leverage=leverage, slippage=slippage, commission=commission)
         self.reporter = Reporter(self.broker, initial_balance)
         self.strategy_path = strategy_path
         self.output_file = config.get("output_file", None)

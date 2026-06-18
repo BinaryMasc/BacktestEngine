@@ -19,10 +19,12 @@ def _time_to_unix(t):
     return t
 
 class Broker:
-    def __init__(self, initial_balance=10000.0, leverage=1.0):
+    def __init__(self, initial_balance=10000.0, leverage=1.0, slippage=0.0, commission=0.0):
         self.initial_balance = initial_balance
         self.cash = initial_balance
         self.leverage = leverage
+        self.slippage = slippage
+        self.commission = commission
         self.position = None
         
         self.trade_history = []      # List of finished positions
@@ -64,17 +66,20 @@ class Broker:
             self.close_position()
             
         if not self.position:
-            cost = size * self.current_price
+            exec_price = self.current_price * (1 + self.slippage)
+            cost = size * exec_price
             margin_required = cost / self.leverage
-            if margin_required > self.cash:
-                print(f"Warning: Insufficient margin to buy {size} at {self.current_price} (Required: {margin_required}, Available: {self.cash})")
+            comm = cost * self.commission
+            if margin_required + comm > self.cash:
+                print(f"Warning: Insufficient margin to buy {size} at {exec_price} (Required: {margin_required}, Comm: {comm}, Available: {self.cash})")
                 return False
                 
+            self.cash -= comm
             pos_id = f"pos-{self.pos_counter}"
             self.pos_counter += 1
-            self.position = Position('long', size, self.current_price, self.current_time, pos_id)
+            self.position = Position('long', size, exec_price, self.current_time, pos_id)
             
-            trade_id = self._log_trade('buy', self.current_price, size, 0.0, size, self.current_price)
+            trade_id = self._log_trade('buy', exec_price, size, -comm, size, exec_price)
             self.position.trades.append(trade_id)
             return True
         return False
@@ -86,17 +91,20 @@ class Broker:
             
         if not self.position:
             # Assuming we allow shorting up to margin limit
-            cost = size * self.current_price
+            exec_price = self.current_price * (1 - self.slippage)
+            cost = size * exec_price
             margin_required = cost / self.leverage
-            if margin_required > self.cash:
-                print(f"Warning: Insufficient margin to short {size} at {self.current_price} (Required: {margin_required}, Available: {self.cash})")
+            comm = cost * self.commission
+            if margin_required + comm > self.cash:
+                print(f"Warning: Insufficient margin to short {size} at {exec_price} (Required: {margin_required}, Comm: {comm}, Available: {self.cash})")
                 return False
                 
+            self.cash -= comm
             pos_id = f"pos-{self.pos_counter}"
             self.pos_counter += 1
-            self.position = Position('short', size, self.current_price, self.current_time, pos_id)
+            self.position = Position('short', size, exec_price, self.current_time, pos_id)
             
-            trade_id = self._log_trade('sell', self.current_price, size, 0.0, size, self.current_price)
+            trade_id = self._log_trade('sell', exec_price, size, -comm, size, exec_price)
             self.position.trades.append(trade_id)
             return True
         return False
@@ -106,14 +114,17 @@ class Broker:
         if not self.position:
             return
 
-        exit_price = self.current_price
-        
         if self.position.side == 'long':
+            exit_price = self.current_price * (1 - self.slippage)
             pnl = (exit_price - self.position.entry_price) * self.position.size
             trade_type = 'sell'
         else: # short
+            exit_price = self.current_price * (1 + self.slippage)
             pnl = (self.position.entry_price - exit_price) * self.position.size
             trade_type = 'buy'
+
+        comm = exit_price * self.position.size * self.commission
+        pnl -= comm
 
         self.cash += pnl
         trade_id = self._log_trade(trade_type, exit_price, self.position.size, pnl, 0, None)
@@ -144,8 +155,11 @@ class Broker:
             return self.cash
             
         if self.position.side == 'long':
-            unrealized_pnl = (self.current_price - self.position.entry_price) * self.position.size
+            exit_price = self.current_price * (1 - self.slippage)
+            unrealized_pnl = (exit_price - self.position.entry_price) * self.position.size
         else:
-            unrealized_pnl = (self.position.entry_price - self.current_price) * self.position.size
+            exit_price = self.current_price * (1 + self.slippage)
+            unrealized_pnl = (self.position.entry_price - exit_price) * self.position.size
             
-        return self.cash + unrealized_pnl
+        exit_comm = exit_price * self.position.size * self.commission
+        return self.cash + unrealized_pnl - exit_comm
