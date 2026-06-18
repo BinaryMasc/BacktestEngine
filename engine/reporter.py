@@ -54,6 +54,29 @@ class Reporter:
         print(f"Total Trades:    {report['total_trades']}")
         print(f"Win Rate:        {report['win_rate_percent']}%")
         print(f"Winning Trades:  {report['winning_trades']}")
-        print(f"Losing Trades:   {report['losing_trades']}")
         print(f"Max Drawdown:    {report['max_drawdown_percent']}%")
         print("="*40 + "\n")
+
+    def export_json(self, filepath):
+        # We need to strip "balance_after" from finished_pos for the final JSON
+        # to exactly match the requested structure (though keeping it wouldn't hurt).
+        finished_positions = []
+        for p in self.broker.trade_history:
+            clean_p = p.copy()
+            clean_p.pop('balance_after', None)
+            finished_positions.append(clean_p)
+            
+        export_data = {
+            "backtest": {},
+            "trade": {
+                "initialBalance": self.initial_balance,
+                "isFinished": True,
+                "showStatsModal": True,
+                "tradeHistory": self.broker.raw_trades,
+                "finishedPositions": finished_positions
+            }
+        }
+        
+        with open(filepath, 'w') as f:
+            json.dump(export_data, f, indent=2)
+        print(f"Results exported to {filepath}")

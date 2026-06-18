@@ -30,6 +30,7 @@ python main.py --data dat/btc_usdt_m1_jan2025-apr2026.csv --timeframe M5 --strat
 - `--timeframe`: The target timeframe for the backtest (e.g., `M1`, `M5`, `H1`, `D1`). Note: This uses pandas offset aliases (e.g., `1min`, `5min`, `1h`, `1D`).
 - `--strategy`: Path to your custom strategy Python file.
 - `--config`: (Optional) Path to a custom JSON configuration file. Defaults to `config.json`.
+- `-o, --output`: (Optional) Export backtest results as a JSON session file compatible with OpenBackTest.
 
 ---
 

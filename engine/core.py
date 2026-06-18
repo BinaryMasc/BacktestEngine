@@ -17,6 +17,7 @@ class Engine:
         self.broker = Broker(initial_balance=initial_balance, leverage=leverage)
         self.reporter = Reporter(self.broker, initial_balance)
         self.strategy_path = strategy_path
+        self.output_file = config.get("output_file", None)
         self.strategy = self._load_strategy()
 
     def _load_strategy(self):
@@ -58,3 +59,6 @@ class Engine:
 
         print("Backtest finished.")
         self.reporter.print_report()
+        
+        if self.output_file:
+            self.reporter.export_json(self.output_file)

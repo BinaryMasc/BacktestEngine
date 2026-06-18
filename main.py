@@ -7,6 +7,7 @@ def main():
     parser.add_argument('--timeframe', type=str, default=None, help="Target timeframe (e.g. M1, M5, H1, D1).")
     parser.add_argument('--strategy', type=str, required=True, help="Path to the custom strategy Python file.")
     parser.add_argument('--config', type=str, default='config.json', help="Path to the config file (JSON).")
+    parser.add_argument('-o', '--output', type=str, default=None, help="Path to export the session results as JSON.")
     
     args = parser.parse_args()
     
@@ -16,6 +17,9 @@ def main():
     if os.path.exists(args.config):
         with open(args.config, 'r') as f:
             config = json.load(f)
+            
+    if args.output:
+        config['output_file'] = args.output
             
     try:
         engine = Engine(

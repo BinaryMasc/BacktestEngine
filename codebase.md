@@ -48,6 +48,7 @@ The `Broker` class simulates the account logic.
 The `Reporter` class digests the `trade_history` from the `Broker`.
 - Calculates total trades, winning/losing trades, win rate (%), total return (%), and maximum drawdown (%).
 - It provides a `print_report()` function to format and display these statistics in the terminal.
+- It provides an `export_json(filepath)` function to export the complete sequence of raw trades and finished positions into a session JSON structure compatible with external analysis tools (like OpenBackTest).
 
 ### `engine/core.py`
 The `Engine` class binds all the moving parts. 
@@ -68,5 +69,6 @@ The CLI tool uses `argparse`. It takes arguments:
 - `--timeframe`: (Optional) Desired resampling timeframe.
 - `--strategy`: (Required) Path to the custom Python strategy.
 - `--config`: (Optional) Path to JSON config file. Defaults to `config.json`.
+- `-o, --output`: (Optional) Export results to the specified JSON file.
 
-It loads the configuration file to extract `initial_balance` and `leverage`, and wraps the execution in a try-catch block for clean error logging if the dataset is missing or the strategy script contains errors.
+It loads the configuration file to extract `initial_balance` and `leverage`, overrides `output_file` if the `-o` argument is provided, and wraps the execution in a try-catch block for clean error logging.
