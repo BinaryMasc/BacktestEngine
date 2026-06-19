@@ -1,0 +1,50 @@
+{
+  "backtest": {},
+  "trade": {
+    "initialBalance": 100000.0,
+    "isFinished": true,
+    "showStatsModal": true,
+    "tradeHistory": [
+      {
+        "id": "trade-1",
+        "type": "buy",
+        "price": 116525.61139600001,
+        "time": 1759325400,
+        "quantity": 1.0,
+        "fee": 23.305122279200003,
+        "realizedPnL": -23.305122279200003,
+        "positionSize": 1.0,
+        "entryPrice": 116525.61139600001,
+        "balance": 99976.6948777208
+      },
+      {
+        "id": "trade-2",
+        "type": "sell",
+        "price": 117084.82014701999,
+        "time": 1759327200,
+        "quantity": 1.0,
+        "fee": 23.416964029404,
+        "realizedPnL": 535.7917869905741,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 100512.48666471138
+      }
+    ],
+    "finishedPositions": [
+      {
+        "id": "pos-1",
+        "type": "long",
+        "entryPrice": 116525.61139600001,
+        "exitPrice": 117084.82014701999,
+        "quantity": 1.0,
+        "pnl": 535.7917869905741,
+        "openTime": 1759325400,
+        "closeTime": 1759327200,
+        "trades": [
+          "trade-1",
+          "trade-2"
+        ]
+      }
+    ]
+  }
+}
