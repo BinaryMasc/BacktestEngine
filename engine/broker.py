@@ -43,7 +43,7 @@ class Broker:
     def _get_unix_time(self):
         return _time_to_unix(self.current_time)
 
-    def _log_trade(self, type_str, price, quantity, pnl, pos_size, entry_price):
+    def _log_trade(self, type_str, price, quantity, pnl, pos_size, entry_price, fee=0.0):
         trade_id = f"trade-{self.trade_counter}"
         self.trade_counter += 1
         trade = {
@@ -52,6 +52,7 @@ class Broker:
             "price": price,
             "time": self._get_unix_time(),
             "quantity": quantity,
+            "fee": fee,
             "realizedPnL": pnl,
             "positionSize": pos_size,
             "entryPrice": entry_price,
@@ -79,7 +80,7 @@ class Broker:
             self.pos_counter += 1
             self.position = Position('long', size, exec_price, self.current_time, pos_id)
             
-            trade_id = self._log_trade('buy', exec_price, size, -comm, size, exec_price)
+            trade_id = self._log_trade('buy', exec_price, size, -comm, size, exec_price, fee=comm)
             self.position.trades.append(trade_id)
             return True
         return False
@@ -104,7 +105,7 @@ class Broker:
             self.pos_counter += 1
             self.position = Position('short', size, exec_price, self.current_time, pos_id)
             
-            trade_id = self._log_trade('sell', exec_price, size, -comm, size, exec_price)
+            trade_id = self._log_trade('sell', exec_price, size, -comm, size, exec_price, fee=comm)
             self.position.trades.append(trade_id)
             return True
         return False
@@ -127,7 +128,7 @@ class Broker:
         pnl -= comm
 
         self.cash += pnl
-        trade_id = self._log_trade(trade_type, exit_price, self.position.size, pnl, 0, None)
+        trade_id = self._log_trade(trade_type, exit_price, self.position.size, pnl, 0, None, fee=comm)
         self.position.trades.append(trade_id)
         
         finished_pos = {
