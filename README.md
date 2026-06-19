@@ -8,14 +8,14 @@ A lightweight, agent-friendly Python CLI tool for backtesting trading strategies
 - Simulates broker interactions (Buy, Sell, Close).
 - Centralized reporting on strategy performance.
 - Easily plug in custom scripts created by agents.
+- Generate reports in JSON format compatible with OpenBackTest.
 
 ## Installation
 
-1. Ensure you have Python 3.8+ installed.
-2. Install the required dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+Install the required dependencies:
+```bash
+pip install -r requirements.txt
+```
 
 ## Usage
 
