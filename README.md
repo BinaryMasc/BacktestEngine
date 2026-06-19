@@ -9,6 +9,7 @@ A lightweight, agent-friendly Python CLI tool for backtesting trading strategies
 - Centralized reporting on strategy performance.
 - Easily plug in custom scripts created by agents.
 - Generate reports in JSON format compatible with OpenBackTest.
+- Agents such as Hermes can iterate on a trading idea, get results and report findings.
 
 ## Installation
 
