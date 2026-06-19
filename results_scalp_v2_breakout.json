@@ -1,0 +1,10 @@
+{
+  "backtest": {},
+  "trade": {
+    "initialBalance": 100000.0,
+    "isFinished": true,
+    "showStatsModal": true,
+    "tradeHistory": [],
+    "finishedPositions": []
+  }
+}

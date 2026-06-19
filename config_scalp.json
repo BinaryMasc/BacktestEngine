@@ -1,0 +1,6 @@
+{
+    "initial_balance": 10000.0,
+    "leverage": 50.0,
+    "slippage": 0.00005,
+    "commission": 0.0002
+}
