@@ -1,0 +1,1304 @@
+{
+  "backtest": {},
+  "trade": {
+    "initialBalance": 100000.0,
+    "isFinished": true,
+    "showStatsModal": true,
+    "tradeHistory": [
+      {
+        "id": "trade-1",
+        "type": "buy",
+        "price": 98349.803997,
+        "time": 1736060400,
+        "quantity": 1.0,
+        "fee": 19.6699607994,
+        "realizedPnL": -19.6699607994,
+        "positionSize": 1.0,
+        "entryPrice": 98349.803997,
+        "balance": 99980.3300392006
+      },
+      {
+        "id": "trade-2",
+        "type": "sell",
+        "price": 97809.548067,
+        "time": 1736067600,
+        "quantity": 1.0,
+        "fee": 19.5619096134,
+        "realizedPnL": -559.8178396133993,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 99420.5121995872
+      },
+      {
+        "id": "trade-3",
+        "type": "buy",
+        "price": 97613.06033000001,
+        "time": 1739683800,
+        "quantity": 1.0,
+        "fee": 19.522612066000004,
+        "realizedPnL": -19.522612066000004,
+        "positionSize": 1.0,
+        "entryPrice": 97613.06033000001,
+        "balance": 99400.98958752121
+      },
+      {
+        "id": "trade-4",
+        "type": "sell",
+        "price": 97326.26640000001,
+        "time": 1739705400,
+        "quantity": 1.0,
+        "fee": 19.465253280000002,
+        "realizedPnL": -306.25918327999983,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 99094.73040424121
+      },
+      {
+        "id": "trade-5",
+        "type": "sell",
+        "price": 96528.33620100001,
+        "time": 1740268800,
+        "quantity": 1.0,
+        "fee": 19.305667240200002,
+        "realizedPnL": -19.305667240200002,
+        "positionSize": 1.0,
+        "entryPrice": 96528.33620100001,
+        "balance": 99075.42473700101
+      },
+      {
+        "id": "trade-6",
+        "type": "buy",
+        "price": 96292.538291,
+        "time": 1740290400,
+        "quantity": 1.0,
+        "fee": 19.258507658200003,
+        "realizedPnL": 216.5394023418084,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 99291.96413934282
+      },
+      {
+        "id": "trade-7",
+        "type": "sell",
+        "price": 84454.093746,
+        "time": 1744984800,
+        "quantity": 1.0,
+        "fee": 16.8908187492,
+        "realizedPnL": -16.8908187492,
+        "positionSize": 1.0,
+        "entryPrice": 84454.093746,
+        "balance": 99275.07332059361
+      },
+      {
+        "id": "trade-8",
+        "type": "buy",
+        "price": 84547.33388800001,
+        "time": 1745006400,
+        "quantity": 1.0,
+        "fee": 16.909466777600002,
+        "realizedPnL": -110.14960877760966,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 99164.92371181601
+      },
+      {
+        "id": "trade-9",
+        "type": "sell",
+        "price": 84428.226333,
+        "time": 1745022600,
+        "quantity": 1.0,
+        "fee": 16.8856452666,
+        "realizedPnL": -16.8856452666,
+        "positionSize": 1.0,
+        "entryPrice": 84428.226333,
+        "balance": 99148.03806654942
+      },
+      {
+        "id": "trade-10",
+        "type": "buy",
+        "price": 84884.30758200001,
+        "time": 1745031600,
+        "quantity": 1.0,
+        "fee": 16.976861516400003,
+        "realizedPnL": -473.05811051640984,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 98674.979956033
+      },
+      {
+        "id": "trade-11",
+        "type": "buy",
+        "price": 85219.601108,
+        "time": 1745118000,
+        "quantity": 1.0,
+        "fee": 17.0439202216,
+        "realizedPnL": -17.0439202216,
+        "positionSize": 1.0,
+        "entryPrice": 85219.601108,
+        "balance": 98657.9360358114
+      },
+      {
+        "id": "trade-12",
+        "type": "sell",
+        "price": 84740.465106,
+        "time": 1745132400,
+        "quantity": 1.0,
+        "fee": 16.948093021200002,
+        "realizedPnL": -496.0840950211993,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 98161.8519407902
+      },
+      {
+        "id": "trade-13",
+        "type": "buy",
+        "price": 107303.17924499999,
+        "time": 1751112000,
+        "quantity": 1.0,
+        "fee": 21.460635849,
+        "realizedPnL": -21.460635849,
+        "positionSize": 1.0,
+        "entryPrice": 107303.17924499999,
+        "balance": 98140.39130494121
+      },
+      {
+        "id": "trade-14",
+        "type": "sell",
+        "price": 107337.76515,
+        "time": 1751133600,
+        "quantity": 1.0,
+        "fee": 21.46755303,
+        "realizedPnL": 13.118351970014462,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 98153.50965691122
+      },
+      {
+        "id": "trade-15",
+        "type": "buy",
+        "price": 107442.22314799999,
+        "time": 1751155200,
+        "quantity": 1.0,
+        "fee": 21.4884446296,
+        "realizedPnL": -21.4884446296,
+        "positionSize": 1.0,
+        "entryPrice": 107442.22314799999,
+        "balance": 98132.02121228162
+      },
+      {
+        "id": "trade-16",
+        "type": "sell",
+        "price": 107324.06652000001,
+        "time": 1751176800,
+        "quantity": 1.0,
+        "fee": 21.464813304000003,
+        "realizedPnL": -139.62144130398246,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97992.39977097763
+      },
+      {
+        "id": "trade-17",
+        "type": "sell",
+        "price": 107959.193001,
+        "time": 1751738400,
+        "quantity": 1.0,
+        "fee": 21.591838600200003,
+        "realizedPnL": -21.591838600200003,
+        "positionSize": 1.0,
+        "entryPrice": 107959.193001,
+        "balance": 97970.80793237743
+      },
+      {
+        "id": "trade-18",
+        "type": "buy",
+        "price": 108222.811199,
+        "time": 1751760000,
+        "quantity": 1.0,
+        "fee": 21.644562239800003,
+        "realizedPnL": -285.2627602397965,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97685.54517213763
+      },
+      {
+        "id": "trade-19",
+        "type": "sell",
+        "price": 108049.213998,
+        "time": 1751769000,
+        "quantity": 1.0,
+        "fee": 21.609842799600003,
+        "realizedPnL": -21.609842799600003,
+        "positionSize": 1.0,
+        "entryPrice": 108049.213998,
+        "balance": 97663.93532933803
+      },
+      {
+        "id": "trade-20",
+        "type": "buy",
+        "price": 108016.070527,
+        "time": 1751790600,
+        "quantity": 1.0,
+        "fee": 21.603214105400003,
+        "realizedPnL": 11.540256894603043,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97675.47558623263
+      },
+      {
+        "id": "trade-21",
+        "type": "buy",
+        "price": 108086.81760099999,
+        "time": 1751801400,
+        "quantity": 1.0,
+        "fee": 21.617363520199998,
+        "realizedPnL": -21.617363520199998,
+        "positionSize": 1.0,
+        "entryPrice": 108086.81760099999,
+        "balance": 97653.85822271243
+      },
+      {
+        "id": "trade-22",
+        "type": "sell",
+        "price": 108761.292783,
+        "time": 1751808600,
+        "quantity": 1.0,
+        "fee": 21.7522585566,
+        "realizedPnL": 652.7229234434092,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 98306.58114615583
+      },
+      {
+        "id": "trade-23",
+        "type": "sell",
+        "price": 117928.96592399999,
+        "time": 1753560000,
+        "quantity": 1.0,
+        "fee": 23.5857931848,
+        "realizedPnL": -23.5857931848,
+        "positionSize": 1.0,
+        "entryPrice": 117928.96592399999,
+        "balance": 98282.99535297103
+      },
+      {
+        "id": "trade-24",
+        "type": "buy",
+        "price": 118162.18503699999,
+        "time": 1753581600,
+        "quantity": 1.0,
+        "fee": 23.6324370074,
+        "realizedPnL": -256.85155000739917,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 98026.14380296363
+      },
+      {
+        "id": "trade-25",
+        "type": "buy",
+        "price": 118321.820999,
+        "time": 1753583400,
+        "quantity": 1.0,
+        "fee": 23.6643641998,
+        "realizedPnL": -23.6643641998,
+        "positionSize": 1.0,
+        "entryPrice": 118321.820999,
+        "balance": 98002.47943876384
+      },
+      {
+        "id": "trade-26",
+        "type": "sell",
+        "price": 117938.67495300001,
+        "time": 1753605000,
+        "quantity": 1.0,
+        "fee": 23.5877349906,
+        "realizedPnL": -406.73378099059437,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97595.74565777325
+      },
+      {
+        "id": "trade-27",
+        "type": "buy",
+        "price": 110907.18961,
+        "time": 1757167200,
+        "quantity": 1.0,
+        "fee": 22.181437922,
+        "realizedPnL": -22.181437922,
+        "positionSize": 1.0,
+        "entryPrice": 110907.18961,
+        "balance": 97573.56421985125
+      },
+      {
+        "id": "trade-28",
+        "type": "sell",
+        "price": 110204.01849599999,
+        "time": 1757174400,
+        "quantity": 1.0,
+        "fee": 22.040803699199998,
+        "realizedPnL": -725.2119176992115,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96848.35230215204
+      },
+      {
+        "id": "trade-29",
+        "type": "sell",
+        "price": 115757.10313199999,
+        "time": 1757777400,
+        "quantity": 1.0,
+        "fee": 23.1514206264,
+        "realizedPnL": -23.1514206264,
+        "positionSize": 1.0,
+        "entryPrice": 115757.10313199999,
+        "balance": 96825.20088152564
+      },
+      {
+        "id": "trade-30",
+        "type": "buy",
+        "price": 115906.97953899999,
+        "time": 1757799000,
+        "quantity": 1.0,
+        "fee": 23.1813959078,
+        "realizedPnL": -173.0578029078034,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96652.14307861784
+      },
+      {
+        "id": "trade-31",
+        "type": "buy",
+        "price": 115828.741716,
+        "time": 1758355200,
+        "quantity": 1.0,
+        "fee": 23.1657483432,
+        "realizedPnL": -23.1657483432,
+        "positionSize": 1.0,
+        "entryPrice": 115828.741716,
+        "balance": 96628.97733027463
+      },
+      {
+        "id": "trade-32",
+        "type": "sell",
+        "price": 115889.169924,
+        "time": 1758376800,
+        "quantity": 1.0,
+        "fee": 23.177833984800003,
+        "realizedPnL": 37.250374015197536,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96666.22770428983
+      },
+      {
+        "id": "trade-33",
+        "type": "buy",
+        "price": 115981.95703599999,
+        "time": 1758378600,
+        "quantity": 1.0,
+        "fee": 23.1963914072,
+        "realizedPnL": -23.1963914072,
+        "positionSize": 1.0,
+        "entryPrice": 115981.95703599999,
+        "balance": 96643.03131288264
+      },
+      {
+        "id": "trade-34",
+        "type": "sell",
+        "price": 115709.52789000001,
+        "time": 1758400200,
+        "quantity": 1.0,
+        "fee": 23.141905578000003,
+        "realizedPnL": -295.57105157798037,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96347.46026130466
+      },
+      {
+        "id": "trade-35",
+        "type": "sell",
+        "price": 115764.482394,
+        "time": 1758407400,
+        "quantity": 1.0,
+        "fee": 23.152896478800002,
+        "realizedPnL": -23.152896478800002,
+        "positionSize": 1.0,
+        "entryPrice": 115764.482394,
+        "balance": 96324.30736482586
+      },
+      {
+        "id": "trade-36",
+        "type": "buy",
+        "price": 115505.779423,
+        "time": 1758429000,
+        "quantity": 1.0,
+        "fee": 23.1011558846,
+        "realizedPnL": 235.60181511540608,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96559.90917994127
+      },
+      {
+        "id": "trade-37",
+        "type": "sell",
+        "price": 115651.913652,
+        "time": 1758432600,
+        "quantity": 1.0,
+        "fee": 23.1303827304,
+        "realizedPnL": -23.1303827304,
+        "positionSize": 1.0,
+        "entryPrice": 115651.913652,
+        "balance": 96536.77879721088
+      },
+      {
+        "id": "trade-38",
+        "type": "buy",
+        "price": 115615.010345,
+        "time": 1758454200,
+        "quantity": 1.0,
+        "fee": 23.123002069,
+        "realizedPnL": 13.780304931000494,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96550.55910214188
+      },
+      {
+        "id": "trade-39",
+        "type": "sell",
+        "price": 115488.459999,
+        "time": 1758465000,
+        "quantity": 1.0,
+        "fee": 23.097691999800002,
+        "realizedPnL": -23.097691999800002,
+        "positionSize": 1.0,
+        "entryPrice": 115488.459999,
+        "balance": 96527.46141014207
+      },
+      {
+        "id": "trade-40",
+        "type": "buy",
+        "price": 115319.040751,
+        "time": 1758486600,
+        "quantity": 1.0,
+        "fee": 23.0638081502,
+        "realizedPnL": 146.3554398498056,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96673.81684999188
+      },
+      {
+        "id": "trade-41",
+        "type": "sell",
+        "price": 115393.93945199999,
+        "time": 1758490200,
+        "quantity": 1.0,
+        "fee": 23.0787878904,
+        "realizedPnL": -23.0787878904,
+        "positionSize": 1.0,
+        "entryPrice": 115393.93945199999,
+        "balance": 96650.73806210149
+      },
+      {
+        "id": "trade-42",
+        "type": "buy",
+        "price": 114418.720728,
+        "time": 1758501000,
+        "quantity": 1.0,
+        "fee": 22.8837441456,
+        "realizedPnL": 952.3349798543912,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97603.07304195588
+      },
+      {
+        "id": "trade-43",
+        "type": "buy",
+        "price": 109399.97890399999,
+        "time": 1758990600,
+        "quantity": 1.0,
+        "fee": 21.879995780799998,
+        "realizedPnL": -21.879995780799998,
+        "positionSize": 1.0,
+        "entryPrice": 109399.97890399999,
+        "balance": 97581.19304617509
+      },
+      {
+        "id": "trade-44",
+        "type": "sell",
+        "price": 109594.659438,
+        "time": 1759012200,
+        "quantity": 1.0,
+        "fee": 21.918931887600003,
+        "realizedPnL": 172.76160211241373,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97753.9546482875
+      },
+      {
+        "id": "trade-45",
+        "type": "sell",
+        "price": 109345.49435699999,
+        "time": 1759037400,
+        "quantity": 1.0,
+        "fee": 21.8690988714,
+        "realizedPnL": -21.8690988714,
+        "positionSize": 1.0,
+        "entryPrice": 109345.49435699999,
+        "balance": 97732.08554941611
+      },
+      {
+        "id": "trade-46",
+        "type": "buy",
+        "price": 109379.956902,
+        "time": 1759059000,
+        "quantity": 1.0,
+        "fee": 21.875991380400002,
+        "realizedPnL": -56.33853638041669,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97675.7470130357
+      },
+      {
+        "id": "trade-47",
+        "type": "sell",
+        "price": 109304.058501,
+        "time": 1759062600,
+        "quantity": 1.0,
+        "fee": 21.860811700200003,
+        "realizedPnL": -21.860811700200003,
+        "positionSize": 1.0,
+        "entryPrice": 109304.058501,
+        "balance": 97653.8862013355
+      },
+      {
+        "id": "trade-48",
+        "type": "buy",
+        "price": 109910.979999,
+        "time": 1759071600,
+        "quantity": 1.0,
+        "fee": 21.982195999800002,
+        "realizedPnL": -628.903693999796,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97024.9825073357
+      },
+      {
+        "id": "trade-49",
+        "type": "sell",
+        "price": 90170.982,
+        "time": 1765699200,
+        "quantity": 1.0,
+        "fee": 18.034196400000003,
+        "realizedPnL": -18.034196400000003,
+        "positionSize": 1.0,
+        "entryPrice": 90170.982,
+        "balance": 97006.94831093571
+      },
+      {
+        "id": "trade-50",
+        "type": "buy",
+        "price": 89523.801485,
+        "time": 1765710000,
+        "quantity": 1.0,
+        "fee": 17.904760297000003,
+        "realizedPnL": 629.275754703,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97636.22406563871
+      },
+      {
+        "id": "trade-51",
+        "type": "buy",
+        "price": 88298.839001,
+        "time": 1766278800,
+        "quantity": 1.0,
+        "fee": 17.6597678002,
+        "realizedPnL": -17.6597678002,
+        "positionSize": 1.0,
+        "entryPrice": 88298.839001,
+        "balance": 97618.56429783851
+      },
+      {
+        "id": "trade-52",
+        "type": "sell",
+        "price": 88100.309088,
+        "time": 1766300400,
+        "quantity": 1.0,
+        "fee": 17.6200618176,
+        "realizedPnL": -216.14997481760577,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97402.41432302092
+      },
+      {
+        "id": "trade-53",
+        "type": "sell",
+        "price": 87463.80274500001,
+        "time": 1766851200,
+        "quantity": 1.0,
+        "fee": 17.492760549000003,
+        "realizedPnL": -17.492760549000003,
+        "positionSize": 1.0,
+        "entryPrice": 87463.80274500001,
+        "balance": 97384.92156247192
+      },
+      {
+        "id": "trade-54",
+        "type": "buy",
+        "price": 87701.439267,
+        "time": 1766872800,
+        "quantity": 1.0,
+        "fee": 17.5402878534,
+        "realizedPnL": -255.17680985338615,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97129.74475261854
+      },
+      {
+        "id": "trade-55",
+        "type": "buy",
+        "price": 87892.198341,
+        "time": 1766912400,
+        "quantity": 1.0,
+        "fee": 17.5784396682,
+        "realizedPnL": -17.5784396682,
+        "positionSize": 1.0,
+        "entryPrice": 87892.198341,
+        "balance": 97112.16631295034
+      },
+      {
+        "id": "trade-56",
+        "type": "sell",
+        "price": 87945.594561,
+        "time": 1766934000,
+        "quantity": 1.0,
+        "fee": 17.589118912200004,
+        "realizedPnL": 35.80710108780963,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97147.97341403815
+      },
+      {
+        "id": "trade-57",
+        "type": "sell",
+        "price": 90586.560438,
+        "time": 1768069800,
+        "quantity": 1.0,
+        "fee": 18.117312087600002,
+        "realizedPnL": -18.117312087600002,
+        "positionSize": 1.0,
+        "entryPrice": 90586.560438,
+        "balance": 97129.85610195054
+      },
+      {
+        "id": "trade-58",
+        "type": "buy",
+        "price": 90649.504044,
+        "time": 1768091400,
+        "quantity": 1.0,
+        "fee": 18.129900808800002,
+        "realizedPnL": -81.07350680880073,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 97048.78259514175
+      },
+      {
+        "id": "trade-59",
+        "type": "sell",
+        "price": 90711.367956,
+        "time": 1768125600,
+        "quantity": 1.0,
+        "fee": 18.142273591200002,
+        "realizedPnL": -18.142273591200002,
+        "positionSize": 1.0,
+        "entryPrice": 90711.367956,
+        "balance": 97030.64032155054
+      },
+      {
+        "id": "trade-60",
+        "type": "buy",
+        "price": 91043.67345700001,
+        "time": 1768147200,
+        "quantity": 1.0,
+        "fee": 18.208734691400004,
+        "realizedPnL": -350.51423569140985,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96680.12608585913
+      },
+      {
+        "id": "trade-61",
+        "type": "sell",
+        "price": 95293.409706,
+        "time": 1768685400,
+        "quantity": 1.0,
+        "fee": 19.058681941200003,
+        "realizedPnL": -19.058681941200003,
+        "positionSize": 1.0,
+        "entryPrice": 95293.409706,
+        "balance": 96661.06740391793
+      },
+      {
+        "id": "trade-62",
+        "type": "buy",
+        "price": 95209.81002899999,
+        "time": 1768707000,
+        "quantity": 1.0,
+        "fee": 19.0419620058,
+        "realizedPnL": 64.55771499422016,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96725.62511891215
+      },
+      {
+        "id": "trade-63",
+        "type": "sell",
+        "price": 94960.453005,
+        "time": 1768741200,
+        "quantity": 1.0,
+        "fee": 18.992090601,
+        "realizedPnL": -18.992090601,
+        "positionSize": 1.0,
+        "entryPrice": 94960.453005,
+        "balance": 96706.63302831116
+      },
+      {
+        "id": "trade-64",
+        "type": "buy",
+        "price": 95449.14396,
+        "time": 1768761000,
+        "quantity": 1.0,
+        "fee": 19.089828792000002,
+        "realizedPnL": -507.7807837919982,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96198.85224451916
+      },
+      {
+        "id": "trade-65",
+        "type": "sell",
+        "price": 89306.248482,
+        "time": 1769301000,
+        "quantity": 1.0,
+        "fee": 17.8612496964,
+        "realizedPnL": -17.8612496964,
+        "positionSize": 1.0,
+        "entryPrice": 89306.248482,
+        "balance": 96180.99099482276
+      },
+      {
+        "id": "trade-66",
+        "type": "buy",
+        "price": 88840.243136,
+        "time": 1769322600,
+        "quantity": 1.0,
+        "fee": 17.768048627200002,
+        "realizedPnL": 448.2372973727908,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96629.22829219555
+      },
+      {
+        "id": "trade-67",
+        "type": "buy",
+        "price": 67019.941324,
+        "time": 1775284200,
+        "quantity": 1.0,
+        "fee": 13.4039882648,
+        "realizedPnL": -13.4039882648,
+        "positionSize": 1.0,
+        "entryPrice": 67019.941324,
+        "balance": 96615.82430393074
+      },
+      {
+        "id": "trade-68",
+        "type": "sell",
+        "price": 67091.160213,
+        "time": 1775305800,
+        "quantity": 1.0,
+        "fee": 13.4182320426,
+        "realizedPnL": 57.80065695739613,
+        "positionSize": 0,
+        "entryPrice": null,
+        "balance": 96673.62496088813
+      }
+    ],
+    "finishedPositions": [
+      {
+        "id": "pos-1",
+        "type": "long",
+        "entryPrice": 98349.803997,
+        "exitPrice": 97809.548067,
+        "quantity": 1.0,
+        "pnl": -559.8178396133993,
+        "openTime": 1736060400,
+        "closeTime": 1736067600,
+        "trades": [
+          "trade-1",
+          "trade-2"
+        ]
+      },
+      {
+        "id": "pos-2",
+        "type": "long",
+        "entryPrice": 97613.06033000001,
+        "exitPrice": 97326.26640000001,
+        "quantity": 1.0,
+        "pnl": -306.25918327999983,
+        "openTime": 1739683800,
+        "closeTime": 1739705400,
+        "trades": [
+          "trade-3",
+          "trade-4"
+        ]
+      },
+      {
+        "id": "pos-3",
+        "type": "short",
+        "entryPrice": 96528.33620100001,
+        "exitPrice": 96292.538291,
+        "quantity": 1.0,
+        "pnl": 216.5394023418084,
+        "openTime": 1740268800,
+        "closeTime": 1740290400,
+        "trades": [
+          "trade-5",
+          "trade-6"
+        ]
+      },
+      {
+        "id": "pos-4",
+        "type": "short",
+        "entryPrice": 84454.093746,
+        "exitPrice": 84547.33388800001,
+        "quantity": 1.0,
+        "pnl": -110.14960877760966,
+        "openTime": 1744984800,
+        "closeTime": 1745006400,
+        "trades": [
+          "trade-7",
+          "trade-8"
+        ]
+      },
+      {
+        "id": "pos-5",
+        "type": "short",
+        "entryPrice": 84428.226333,
+        "exitPrice": 84884.30758200001,
+        "quantity": 1.0,
+        "pnl": -473.05811051640984,
+        "openTime": 1745022600,
+        "closeTime": 1745031600,
+        "trades": [
+          "trade-9",
+          "trade-10"
+        ]
+      },
+      {
+        "id": "pos-6",
+        "type": "long",
+        "entryPrice": 85219.601108,
+        "exitPrice": 84740.465106,
+        "quantity": 1.0,
+        "pnl": -496.0840950211993,
+        "openTime": 1745118000,
+        "closeTime": 1745132400,
+        "trades": [
+          "trade-11",
+          "trade-12"
+        ]
+      },
+      {
+        "id": "pos-7",
+        "type": "long",
+        "entryPrice": 107303.17924499999,
+        "exitPrice": 107337.76515,
+        "quantity": 1.0,
+        "pnl": 13.118351970014462,
+        "openTime": 1751112000,
+        "closeTime": 1751133600,
+        "trades": [
+          "trade-13",
+          "trade-14"
+        ]
+      },
+      {
+        "id": "pos-8",
+        "type": "long",
+        "entryPrice": 107442.22314799999,
+        "exitPrice": 107324.06652000001,
+        "quantity": 1.0,
+        "pnl": -139.62144130398246,
+        "openTime": 1751155200,
+        "closeTime": 1751176800,
+        "trades": [
+          "trade-15",
+          "trade-16"
+        ]
+      },
+      {
+        "id": "pos-9",
+        "type": "short",
+        "entryPrice": 107959.193001,
+        "exitPrice": 108222.811199,
+        "quantity": 1.0,
+        "pnl": -285.2627602397965,
+        "openTime": 1751738400,
+        "closeTime": 1751760000,
+        "trades": [
+          "trade-17",
+          "trade-18"
+        ]
+      },
+      {
+        "id": "pos-10",
+        "type": "short",
+        "entryPrice": 108049.213998,
+        "exitPrice": 108016.070527,
+        "quantity": 1.0,
+        "pnl": 11.540256894603043,
+        "openTime": 1751769000,
+        "closeTime": 1751790600,
+        "trades": [
+          "trade-19",
+          "trade-20"
+        ]
+      },
+      {
+        "id": "pos-11",
+        "type": "long",
+        "entryPrice": 108086.81760099999,
+        "exitPrice": 108761.292783,
+        "quantity": 1.0,
+        "pnl": 652.7229234434092,
+        "openTime": 1751801400,
+        "closeTime": 1751808600,
+        "trades": [
+          "trade-21",
+          "trade-22"
+        ]
+      },
+      {
+        "id": "pos-12",
+        "type": "short",
+        "entryPrice": 117928.96592399999,
+        "exitPrice": 118162.18503699999,
+        "quantity": 1.0,
+        "pnl": -256.85155000739917,
+        "openTime": 1753560000,
+        "closeTime": 1753581600,
+        "trades": [
+          "trade-23",
+          "trade-24"
+        ]
+      },
+      {
+        "id": "pos-13",
+        "type": "long",
+        "entryPrice": 118321.820999,
+        "exitPrice": 117938.67495300001,
+        "quantity": 1.0,
+        "pnl": -406.73378099059437,
+        "openTime": 1753583400,
+        "closeTime": 1753605000,
+        "trades": [
+          "trade-25",
+          "trade-26"
+        ]
+      },
+      {
+        "id": "pos-14",
+        "type": "long",
+        "entryPrice": 110907.18961,
+        "exitPrice": 110204.01849599999,
+        "quantity": 1.0,
+        "pnl": -725.2119176992115,
+        "openTime": 1757167200,
+        "closeTime": 1757174400,
+        "trades": [
+          "trade-27",
+          "trade-28"
+        ]
+      },
+      {
+        "id": "pos-15",
+        "type": "short",
+        "entryPrice": 115757.10313199999,
+        "exitPrice": 115906.97953899999,
+        "quantity": 1.0,
+        "pnl": -173.0578029078034,
+        "openTime": 1757777400,
+        "closeTime": 1757799000,
+        "trades": [
+          "trade-29",
+          "trade-30"
+        ]
+      },
+      {
+        "id": "pos-16",
+        "type": "long",
+        "entryPrice": 115828.741716,
+        "exitPrice": 115889.169924,
+        "quantity": 1.0,
+        "pnl": 37.250374015197536,
+        "openTime": 1758355200,
+        "closeTime": 1758376800,
+        "trades": [
+          "trade-31",
+          "trade-32"
+        ]
+      },
+      {
+        "id": "pos-17",
+        "type": "long",
+        "entryPrice": 115981.95703599999,
+        "exitPrice": 115709.52789000001,
+        "quantity": 1.0,
+        "pnl": -295.57105157798037,
+        "openTime": 1758378600,
+        "closeTime": 1758400200,
+        "trades": [
+          "trade-33",
+          "trade-34"
+        ]
+      },
+      {
+        "id": "pos-18",
+        "type": "short",
+        "entryPrice": 115764.482394,
+        "exitPrice": 115505.779423,
+        "quantity": 1.0,
+        "pnl": 235.60181511540608,
+        "openTime": 1758407400,
+        "closeTime": 1758429000,
+        "trades": [
+          "trade-35",
+          "trade-36"
+        ]
+      },
+      {
+        "id": "pos-19",
+        "type": "short",
+        "entryPrice": 115651.913652,
+        "exitPrice": 115615.010345,
+        "quantity": 1.0,
+        "pnl": 13.780304931000494,
+        "openTime": 1758432600,
+        "closeTime": 1758454200,
+        "trades": [
+          "trade-37",
+          "trade-38"
+        ]
+      },
+      {
+        "id": "pos-20",
+        "type": "short",
+        "entryPrice": 115488.459999,
+        "exitPrice": 115319.040751,
+        "quantity": 1.0,
+        "pnl": 146.3554398498056,
+        "openTime": 1758465000,
+        "closeTime": 1758486600,
+        "trades": [
+          "trade-39",
+          "trade-40"
+        ]
+      },
+      {
+        "id": "pos-21",
+        "type": "short",
+        "entryPrice": 115393.93945199999,
+        "exitPrice": 114418.720728,
+        "quantity": 1.0,
+        "pnl": 952.3349798543912,
+        "openTime": 1758490200,
+        "closeTime": 1758501000,
+        "trades": [
+          "trade-41",
+          "trade-42"
+        ]
+      },
+      {
+        "id": "pos-22",
+        "type": "long",
+        "entryPrice": 109399.97890399999,
+        "exitPrice": 109594.659438,
+        "quantity": 1.0,
+        "pnl": 172.76160211241373,
+        "openTime": 1758990600,
+        "closeTime": 1759012200,
+        "trades": [
+          "trade-43",
+          "trade-44"
+        ]
+      },
+      {
+        "id": "pos-23",
+        "type": "short",
+        "entryPrice": 109345.49435699999,
+        "exitPrice": 109379.956902,
+        "quantity": 1.0,
+        "pnl": -56.33853638041669,
+        "openTime": 1759037400,
+        "closeTime": 1759059000,
+        "trades": [
+          "trade-45",
+          "trade-46"
+        ]
+      },
+      {
+        "id": "pos-24",
+        "type": "short",
+        "entryPrice": 109304.058501,
+        "exitPrice": 109910.979999,
+        "quantity": 1.0,
+        "pnl": -628.903693999796,
+        "openTime": 1759062600,
+        "closeTime": 1759071600,
+        "trades": [
+          "trade-47",
+          "trade-48"
+        ]
+      },
+      {
+        "id": "pos-25",
+        "type": "short",
+        "entryPrice": 90170.982,
+        "exitPrice": 89523.801485,
+        "quantity": 1.0,
+        "pnl": 629.275754703,
+        "openTime": 1765699200,
+        "closeTime": 1765710000,
+        "trades": [
+          "trade-49",
+          "trade-50"
+        ]
+      },
+      {
+        "id": "pos-26",
+        "type": "long",
+        "entryPrice": 88298.839001,
+        "exitPrice": 88100.309088,
+        "quantity": 1.0,
+        "pnl": -216.14997481760577,
+        "openTime": 1766278800,
+        "closeTime": 1766300400,
+        "trades": [
+          "trade-51",
+          "trade-52"
+        ]
+      },
+      {
+        "id": "pos-27",
+        "type": "short",
+        "entryPrice": 87463.80274500001,
+        "exitPrice": 87701.439267,
+        "quantity": 1.0,
+        "pnl": -255.17680985338615,
+        "openTime": 1766851200,
+        "closeTime": 1766872800,
+        "trades": [
+          "trade-53",
+          "trade-54"
+        ]
+      },
+      {
+        "id": "pos-28",
+        "type": "long",
+        "entryPrice": 87892.198341,
+        "exitPrice": 87945.594561,
+        "quantity": 1.0,
+        "pnl": 35.80710108780963,
+        "openTime": 1766912400,
+        "closeTime": 1766934000,
+        "trades": [
+          "trade-55",
+          "trade-56"
+        ]
+      },
+      {
+        "id": "pos-29",
+        "type": "short",
+        "entryPrice": 90586.560438,
+        "exitPrice": 90649.504044,
+        "quantity": 1.0,
+        "pnl": -81.07350680880073,
+        "openTime": 1768069800,
+        "closeTime": 1768091400,
+        "trades": [
+          "trade-57",
+          "trade-58"
+        ]
+      },
+      {
+        "id": "pos-30",
+        "type": "short",
+        "entryPrice": 90711.367956,
+        "exitPrice": 91043.67345700001,
+        "quantity": 1.0,
+        "pnl": -350.51423569140985,
+        "openTime": 1768125600,
+        "closeTime": 1768147200,
+        "trades": [
+          "trade-59",
+          "trade-60"
+        ]
+      },
+      {
+        "id": "pos-31",
+        "type": "short",
+        "entryPrice": 95293.409706,
+        "exitPrice": 95209.81002899999,
+        "quantity": 1.0,
+        "pnl": 64.55771499422016,
+        "openTime": 1768685400,
+        "closeTime": 1768707000,
+        "trades": [
+          "trade-61",
+          "trade-62"
+        ]
+      },
+      {
+        "id": "pos-32",
+        "type": "short",
+        "entryPrice": 94960.453005,
+        "exitPrice": 95449.14396,
+        "quantity": 1.0,
+        "pnl": -507.7807837919982,
+        "openTime": 1768741200,
+        "closeTime": 1768761000,
+        "trades": [
+          "trade-63",
+          "trade-64"
+        ]
+      },
+      {
+        "id": "pos-33",
+        "type": "short",
+        "entryPrice": 89306.248482,
+        "exitPrice": 88840.243136,
+        "quantity": 1.0,
+        "pnl": 448.2372973727908,
+        "openTime": 1769301000,
+        "closeTime": 1769322600,
+        "trades": [
+          "trade-65",
+          "trade-66"
+        ]
+      },
+      {
+        "id": "pos-34",
+        "type": "long",
+        "entryPrice": 67019.941324,
+        "exitPrice": 67091.160213,
+        "quantity": 1.0,
+        "pnl": 57.80065695739613,
+        "openTime": 1775284200,
+        "closeTime": 1775305800,
+        "trades": [
+          "trade-67",
+          "trade-68"
+        ]
+      }
+    ]
+  }
+}
