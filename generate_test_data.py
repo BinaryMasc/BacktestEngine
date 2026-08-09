@@ -1,5 +1,5 @@
 import pandas as pd
-import numpy as np
+from pathlib import Path
 
 # Create a small dataset of M1 candles
 dates = pd.date_range('2025-01-01 00:00:00', periods=10, freq='1min')
@@ -13,5 +13,7 @@ data = {
 }
 
 df = pd.DataFrame(data)
-df.to_csv('dat/test_data.csv', index=False)
-print("Created dat/test_data.csv")
+output_path = Path("dat/test_data.csv")
+output_path.parent.mkdir(parents=True, exist_ok=True)
+df.to_csv(output_path, index=False)
+print(f"Created {output_path}")

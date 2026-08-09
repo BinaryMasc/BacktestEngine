@@ -1,94 +1,143 @@
 # Backtest Engine
 
-A lightweight, agent-friendly Python CLI tool for backtesting trading strategies against historical CSV data.
+A small, deterministic Python CLI for checking trading-strategy ideas against historical OHLCV candles. It is designed for scripts and LLM-generated strategies, while keeping the simulation rules explicit and testable.
 
-## Features
-- Parse historical CSV market data easily.
-- Timeframe resampling (e.g., test a strategy on M5 using M1 data).
-- Simulates broker interactions (Buy, Sell, Close).
-- Centralized reporting on strategy performance.
-- Easily plug in custom scripts created by agents.
-- Generate reports in JSON format compatible with OpenBackTest.
-- Agents such as Hermes can iterate on a trading idea, get results and report findings.
+The engine is reliable for the bar-based model described below. It is **not** an exchange simulator or investment advice.
 
-## Installation
+## What it does
 
-Install the required dependencies:
-```bash
-pip install -r requirements.txt
-```
+- Loads validated chronological OHLCV CSV data and optionally resamples it.
+- Runs one custom Python `Strategy` against each completed candle.
+- Queues strategy orders at candle close and fills them at the **next candle's open**.
+- Simulates one net long or short position with configurable commission and slippage.
+- Reports net P&L, win rate, rejected orders, and maximum drawdown from marked-to-market equity.
+- Exports a versioned JSON result containing the report, equity curve, fills, positions, and rejected orders.
 
-## Usage
+## Quick start
 
-The engine is run entirely via the CLI using `main.py`.
+Python 3.10 or newer is required.
 
 ```bash
-python main.py --data dat/btc_usdt_m1_jan2025-apr2026.csv --timeframe M5 --strategy scripts/my-custom-strategy.py
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+
+backtest-engine \
+  --data examples/sample_ohlcv_m1.csv \
+  --strategy scripts/test_strategy.py \
+  --timeframe M1 \
+  --output results/sample_result.json
 ```
 
-### Arguments:
-- `--data`: Path to the historical CSV file. The CSV should contain columns like `timestamp`, `open`, `high`, `low`, `close`, `volume` (or `datetime`).
-- `--timeframe`: The target timeframe for the backtest (e.g., `M1`, `M5`, `H1`, `D1`). Note: This uses pandas offset aliases (e.g., `1min`, `5min`, `1h`, `1D`).
-- `--strategy`: Path to your custom strategy Python file.
-- `--config`: (Optional) Path to a custom JSON configuration file. Defaults to `config.json`.
-- `-o, --output`: (Optional) Export backtest results as a JSON session file compatible with OpenBackTest.
+The example signals a long after the second candle and a close after the fifth; those orders fill at the following candle opens. If you do not install the console command, replace `backtest-engine` with `python main.py`.
 
----
+To create a separate local fixture, run `python generate_test_data.py`; it creates `dat/test_data.csv`.
+
+## CSV contract
+
+The CSV must contain one of `timestamp`, `date`, `time`, or `datetime`, plus these required numeric columns:
+
+```text
+timestamp,open,high,low,close
+```
+
+`volume` is optional and defaults to zero. Data is converted to UTC and must have strictly increasing, unique timestamps. OHLC values must be finite and positive, with `low <= open/close <= high`.
+
+Timestamps represent the **start** of each source candle. For example, a row timestamped `00:05` is the candle that opens at `00:05`. A strategy receives that completed candle after its close; an order submitted from it fills at the next row's open.
+
+### Timeframes
+
+`--timeframe` is optional. Without it, the supplied candles are used as-is. Named options are `M1`, `M5`, `M15`, `M30`, `H1`, `H4`, and `D1`; fixed pandas offsets such as `15min` and `1h` also work.
+
+The target must be a whole multiple of the source interval. Incomplete resampled bars are dropped rather than used as if they were complete.
 
 ## Configuration
 
-You can customize engine properties via `config.json` at the root of the project. If it exists, the engine will load it automatically.
+`config.json` is used by default. Pass `--config path/to/config.json` to use another file.
 
 ```json
 {
-    "initial_balance": 10000.0,
-    "leverage": 500.0
+  "initial_balance": 100000.0,
+  "leverage": 500.0,
+  "slippage": 0.0001,
+  "commission": 0.0002
 }
 ```
-- **`initial_balance`**: The starting cash balance.
-- **`leverage`**: The leverage used to calculate margin requirements for trades. For example, x500 leverage means opening a $100,000 position only requires $200 in margin.
 
----
+- `initial_balance`: starting account equity; must be greater than zero.
+- `leverage`: used for the entry affordability check: `notional / leverage + entry_fee <= cash`.
+- `slippage`: decimal adverse price adjustment per fill. `0.0001` is 1 basis point (0.01%).
+- `commission`: decimal fee charged on each fill. `0.0002` is 2 basis points (0.02%).
 
-## How to Create a Custom Strategy
+All rates must be between `0` (inclusive) and `1` (exclusive). The account supports one net position, so leverage is deliberately a simple affordability model; it does not model exchange-specific maintenance margin, liquidation, funding, borrowing, or bankruptcy rules.
 
-Strategies are simple Python scripts. To create one, you define a class that inherits from `BaseStrategy`. The engine will call your `update()` method on every new candle.
+## Strategy contract
 
-### Strategy Template
-
-Create a file in the `scripts/` directory (e.g., `scripts/my_strategy.py`):
+The strategy path must be a Python module exposing a `Strategy` class. It receives the broker in its constructor and implements `update(current_candle)`. Inheriting `BaseStrategy` is recommended but not required.
 
 ```python
 from strategies.base import BaseStrategy
 
+
 class Strategy(BaseStrategy):
     def __init__(self, broker):
         super().__init__(broker)
-        # Initialize any variables, indicators, or state here
-        self.fast_ma = []
-        self.slow_ma = []
+        self.candle_count = 0
 
     def update(self, current_candle):
-        """
-        Called on every new candle.
-        
-        :param current_candle: A pandas Series containing 'open', 'high', 'low', 'close', 'volume', and the timestamp as the name.
-        """
-        # Example: Simple moving average logic
-        close_price = current_candle['close']
-        
-        # Make decisions and interact with the broker
-        if close_price < 50000 and not self.broker.has_open_position():
+        self.candle_count += 1
+
+        if self.candle_count == 2:
             self.broker.buy(size=1.0)
-            
-        elif close_price > 60000 and self.broker.has_open_position():
+        elif self.candle_count == 5:
             self.broker.close_position()
 ```
 
+`current_candle` is a pandas `Series` containing `open`, `high`, `low`, `close`, and `volume`; its name is the timestamp.
+
 ### Broker API
-Inside your strategy, you have access to `self.broker`, which provides the following methods:
-- `self.broker.buy(size=1.0)`: Opens a long position.
-- `self.broker.sell(size=1.0)`: Opens a short position.
-- `self.broker.close_position()`: Closes any currently open position.
-- `self.broker.has_open_position()`: Returns `True` if you are currently holding a position.
-- `self.broker.current_balance`: Returns the current account balance (cash).
+
+- `buy(size)`: queue a long entry for the next candle open. If currently short, it closes the short and opens the requested long at that open.
+- `sell(size)`: queue a short entry for the next candle open. If currently long, it closes the long and opens the requested short at that open.
+- `close_position()`: queue a close for the next candle open.
+- `has_open_position()`: whether a position is currently open.
+- `has_pending_order()`: whether an order is waiting for the next candle.
+- `current_balance`: marked-to-market account equity, including unrealized P&L and estimated exit fees. It is not cash alone.
+
+Only one pending order is allowed. A final-candle signal is rejected because no subsequent candle open exists. Any already-open position is automatically closed at the final candle close so the final report is realized. `size` is quantity in the instrument's base units (for example, BTC for a BTC/USDT series).
+
+## Result JSON
+
+`--output` writes a native, versioned Backtest Engine result. Parent directories are created automatically.
+
+```text
+schemaVersion
+backtest.report
+backtest.equityCurve       # UTC Unix seconds and marked-to-market equity
+trade.tradeHistory         # individual entry and exit fills
+trade.finishedPositions    # net P&L includes entry and exit fees
+trade.rejectedOrders
+```
+
+This schema is intentionally documented as the engine's own format. It is not advertised as compatible with another tool unless an importer test is added for that tool's pinned schema version.
+
+## Simulation assumptions and limits
+
+- This is a bar-based market-order simulator. It does not model intrabar order priority, limit/stop orders, partial fills, spreads, or market impact.
+- Slippage is a fixed adverse percentage. Commission is charged on both entry and exit.
+- Drawdown is calculated from candle-close marked-to-market equity. It cannot show a path inside an OHLC candle; use finer-grained data when that matters.
+- Multi-asset portfolios, maintenance margin, liquidation, funding, and exchange-specific rules are outside this project's intentionally small scope.
+
+For strategy viability, use data and costs representative of the venue, test out-of-sample periods, and treat results as a research signal rather than a guarantee.
+
+## Testing
+
+```bash
+python -m unittest discover -v
+```
+
+The regression suite covers next-open execution, fee-inclusive trade P&L, marked-to-market drawdown, CSV validation and resampling, JSON output, CLI failures, and fixture generation.
+
+## Safety for agent-generated strategies
+
+Strategy modules are executed as normal Python code in the current process. Run only trusted strategies. If an LLM or another user generates code you have not reviewed, execute the engine in an isolated environment with no credentials or sensitive files.
