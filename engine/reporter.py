@@ -1,82 +1,100 @@
+"""Performance reporting for a completed backtest."""
+
 import json
+import math
+from pathlib import Path
+
+from engine.broker import _time_to_unix
+
 
 class Reporter:
     def __init__(self, broker, initial_balance):
         self.broker = broker
-        self.initial_balance = initial_balance
+        self.initial_balance = float(initial_balance)
+        self.equity_curve = []
+
+    def record_equity(self, timestamp):
+        """Record marked-to-market equity once for each processed candle."""
+        equity = float(self.broker.current_balance)
+        if not math.isfinite(equity):
+            raise ValueError("Account equity became non-finite.")
+        point = {"time": _time_to_unix(timestamp), "equity": equity}
+        if self.equity_curve and self.equity_curve[-1]["time"] == point["time"]:
+            self.equity_curve[-1] = point
+        else:
+            self.equity_curve.append(point)
 
     def generate_report(self):
-        trades = self.broker.trade_history
+        positions = self.broker.trade_history
         final_balance = self.broker.current_balance
-        
-        total_trades = len(trades)
-        winning_trades = len([t for t in trades if t['pnl'] > 0])
-        losing_trades = len([t for t in trades if t['pnl'] <= 0])
-        
-        win_rate = (winning_trades / total_trades * 100) if total_trades > 0 else 0.0
-        
-        total_return = ((final_balance - self.initial_balance) / self.initial_balance) * 100
-        
-        # Calculate Max Drawdown
-        max_balance = self.initial_balance
-        max_drawdown = 0.0
-        
-        for trade in trades:
-            if trade['balance_after'] > max_balance:
-                max_balance = trade['balance_after']
-            else:
-                drawdown = (max_balance - trade['balance_after']) / max_balance * 100
-                if drawdown > max_drawdown:
-                    max_drawdown = drawdown
+        total_trades = len(positions)
+        winning_trades = sum(position["pnl"] > 0 for position in positions)
+        losing_trades = total_trades - winning_trades
+        win_rate = winning_trades / total_trades * 100 if total_trades else 0.0
+        total_return = (final_balance - self.initial_balance) / self.initial_balance * 100
 
-        report = {
+        peak_equity = self.initial_balance
+        max_drawdown = 0.0
+        for point in self.equity_curve:
+            equity = point["equity"]
+            peak_equity = max(peak_equity, equity)
+            drawdown = (peak_equity - equity) / peak_equity * 100
+            max_drawdown = max(max_drawdown, drawdown)
+
+        return {
             "initial_balance": round(self.initial_balance, 2),
             "final_balance": round(final_balance, 2),
-            "total_return_percent": round(total_return, 2),
+            "total_return_percent": round(total_return, 4),
             "total_trades": total_trades,
             "win_rate_percent": round(win_rate, 2),
             "winning_trades": winning_trades,
             "losing_trades": losing_trades,
-            "max_drawdown_percent": round(max_drawdown, 2)
+            "max_drawdown_percent": round(max_drawdown, 4),
+            "rejected_orders": len(self.broker.rejected_orders),
         }
-        
-        return report
 
-    def print_report(self):
-        report = self.generate_report()
-        print("\n" + "="*40)
-        print(" BACKTEST REPORT ".center(40, "="))
-        print("="*40)
-        print(f"Initial Balance: ${report['initial_balance']}")
-        print(f"Final Balance:   ${report['final_balance']}")
-        print(f"Total Return:    {report['total_return_percent']}%")
-        print("-" * 40)
+    def print_report(self, report=None):
+        report = report or self.generate_report()
+        print("\n" + "=" * 44)
+        print(" BACKTEST REPORT ".center(44, "="))
+        print("=" * 44)
+        print(f"Initial Balance: ${report['initial_balance']:,.2f}")
+        print(f"Final Balance:   ${report['final_balance']:,.2f}")
+        print(f"Total Return:    {report['total_return_percent']:.4f}%")
+        print("-" * 44)
         print(f"Total Trades:    {report['total_trades']}")
-        print(f"Win Rate:        {report['win_rate_percent']}%")
+        print(f"Win Rate:        {report['win_rate_percent']:.2f}%")
         print(f"Winning Trades:  {report['winning_trades']}")
-        print(f"Max Drawdown:    {report['max_drawdown_percent']}%")
-        print("="*40 + "\n")
+        print(f"Losing Trades:   {report['losing_trades']}")
+        print(f"Max Drawdown:    {report['max_drawdown_percent']:.4f}%")
+        print(f"Rejected Orders: {report['rejected_orders']}")
+        print("=" * 44 + "\n")
 
     def export_json(self, filepath):
-        # We need to strip "balance_after" from finished_pos for the final JSON
-        # to exactly match the requested structure (though keeping it wouldn't hurt).
+        """Export the report, equity curve, fills, positions, and rejections."""
         finished_positions = []
-        for p in self.broker.trade_history:
-            clean_p = p.copy()
-            clean_p.pop('balance_after', None)
-            finished_positions.append(clean_p)
-            
+        for position in self.broker.trade_history:
+            clean_position = position.copy()
+            clean_position.pop("balance_after", None)
+            finished_positions.append(clean_position)
+
         export_data = {
-            "backtest": {},
+            "schemaVersion": 1,
+            "backtest": {
+                "report": self.generate_report(),
+                "equityCurve": self.equity_curve,
+            },
             "trade": {
                 "initialBalance": self.initial_balance,
                 "isFinished": True,
-                "showStatsModal": True,
                 "tradeHistory": self.broker.raw_trades,
-                "finishedPositions": finished_positions
-            }
+                "finishedPositions": finished_positions,
+                "rejectedOrders": self.broker.rejected_orders,
+            },
         }
-        
-        with open(filepath, 'w') as f:
-            json.dump(export_data, f, indent=2)
-        print(f"Results exported to {filepath}")
+
+        output_path = Path(filepath)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with output_path.open("w", encoding="utf-8") as file:
+            json.dump(export_data, file, indent=2, allow_nan=False)
+        print(f"Results exported to {output_path}")

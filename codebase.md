@@ -1,74 +1,42 @@
 # Backtest Engine Codebase
 
-This document provides a high-level overview of the Backtest Engine architecture and its core modules.
+`README.md` is the user-facing contract. This note is a compact map of the implementation.
 
-## Overview
-The Backtest Engine is a CLI-based tool designed in Python. It parses historical CSV market data, simulates broker orders dynamically, and calculates performance KPIs. It is designed to be highly modular, allowing agents and users to inject custom strategy scripts.
-
-## Directory Structure
 ```text
-BacktestEngine/
-│
-├── engine/                 # Core engine components
-│   ├── data_loader.py      # Parses CSV and resamples timeframes
-│   ├── broker.py           # Simulates trades, balances, and positions
-│   ├── reporter.py         # Generates backtest KPI reports
-│   └── core.py             # Main event loop linking data, broker, and strategy
-│
-├── strategies/             # Strategy templates and interfaces
-│   └── base.py             # Contains BaseStrategy for scripts to inherit from
-│
-├── scripts/                # Custom strategy scripts
-│   └── test_strategy.py    # Example strategy
-│
-├── dat/                    # Market data storage
-│   └── test_data.csv       # Example data generated for tests
-│
-├── main.py                 # CLI Entry point
-├── config.json             # Engine configuration (balance, leverage)
-├── generate_test_data.py   # Utility script to generate a dummy dataset
-└── requirements.txt        # Python dependencies (pandas)
+engine/
+  data_loader.py  validated UTC OHLCV loading and conservative resampling
+  broker.py       one-position, next-open order simulation and trade ledger
+  reporter.py     report, equity curve, and JSON export
+  core.py         event loop and dynamic strategy loading
+strategies/base.py  optional base class for Strategy modules
+scripts/test_strategy.py  runnable example strategy
+examples/            committed small CSV for the README quick start
+tests/               standard-library regression suite
+main.py              CLI entry point
 ```
 
----
+## Event order
 
-## Core Components
+For each source or resampled candle, the engine:
 
-### `engine/data_loader.py`
-The `DataLoader` class uses `pandas` to read the CSV and guarantees that `open`, `high`, `low`, `close`, and `volume` columns exist. If the user passes a `--timeframe` argument (e.g., `M5`), it leverages pandas resampling functionality to group smaller timeframe candles (e.g., 1-minute data) into the requested target timeframe.
-It provides a `.get_iterator()` method which yields the data row by row.
+1. Marks the broker to the candle open and fills any order queued by the prior candle.
+2. Marks the broker to the candle close.
+3. Calls `Strategy.update(candle)`, which may queue one order for the next open.
+4. Records marked-to-market equity at the close.
 
-### `engine/broker.py`
-The `Broker` class simulates the account logic.
-- **State**: Tracks `initial_balance`, current `cash`, active `Position`, and `leverage`.
-- **Methods**: Exposes `buy()`, `sell()`, and `close_position()` commands.
-- **Execution**: Evaluates the required margin (`cost / leverage`) against the available balance based on the current price. When a position is closed, it records the entry/exit prices, timestamps, and the PnL into its `trade_history`.
+The engine cancels an order queued on the final candle, because there is no next open. It then liquidates an existing position at that final close so reports contain realized final equity.
 
-### `engine/reporter.py`
-The `Reporter` class digests the `trade_history` from the `Broker`.
-- Calculates total trades, winning/losing trades, win rate (%), total return (%), and maximum drawdown (%).
-- It provides a `print_report()` function to format and display these statistics in the terminal.
-- It provides an `export_json(filepath)` function to export the complete sequence of raw trades and finished positions into a session JSON structure compatible with external analysis tools (like OpenBackTest).
+## Design boundaries
 
-### `engine/core.py`
-The `Engine` class binds all the moving parts. 
-- It initializes the `DataLoader`, `Broker`, and `Reporter`.
-- It uses Python's `importlib.util` to dynamically load the strategy script specified by the user's `--strategy` flag.
-- **The Event Loop**: It iterates through the dataset tick-by-tick (or candle-by-candle), calling the strategy's `.update()` method and keeping the broker updated with the latest price.
+The broker intentionally supports a single net position and market orders only. It validates positive finite prices, quantities, balances, and leverage; slippage and commission are non-negative decimal rates. Position P&L is net of both entry and exit fees.
 
----
+The current leverage rule is an entry affordability check, not a venue-specific margin simulator. Maintenance margin, liquidation, funding, multi-asset portfolios, and intrabar execution are outside scope and are described in the README.
 
-## Strategy Integration
+## Development
 
-### `strategies/base.py`
-Provides the `BaseStrategy` class that takes a `broker` instance. Custom scripts inherit from this base class and must implement the `update(self, current_candle)` method. 
+```bash
+python -m pip install -e .
+python -m unittest discover -v
+```
 
-### `main.py`
-The CLI tool uses `argparse`. It takes arguments:
-- `--data`: (Required) Path to the CSV.
-- `--timeframe`: (Optional) Desired resampling timeframe.
-- `--strategy`: (Required) Path to the custom Python strategy.
-- `--config`: (Optional) Path to JSON config file. Defaults to `config.json`.
-- `-o, --output`: (Optional) Export results to the specified JSON file.
-
-It loads the configuration file to extract `initial_balance` and `leverage`, overrides `output_file` if the `-o` argument is provided, and wraps the execution in a try-catch block for clean error logging.
+Keep changes small and add a regression test whenever a simulation rule changes. The test suite is deliberately based on `unittest`, so no development-only test dependency is required.

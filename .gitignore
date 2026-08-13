@@ -1,8 +1,10 @@
 venv/
 __pycache__/
 *.pyc
+*.egg-info/
 .env
 #config.json
 data/
 dat/
+results/
 .DS_Store
