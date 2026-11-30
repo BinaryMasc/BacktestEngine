@@ -12,6 +12,7 @@ class Reporter:
         self.broker = broker
         self.initial_balance = float(initial_balance)
         self.equity_curve = []
+        self.metadata = {}
 
     def record_equity(self, timestamp):
         """Record marked-to-market equity once for each processed candle."""
@@ -29,7 +30,7 @@ class Reporter:
         final_balance = self.broker.current_balance
         total_trades = len(positions)
         winning_trades = sum(position["pnl"] > 0 for position in positions)
-        losing_trades = total_trades - winning_trades
+        losing_trades = sum(position["pnl"] < 0 for position in positions)
         win_rate = winning_trades / total_trades * 100 if total_trades else 0.0
         total_return = (final_balance - self.initial_balance) / self.initial_balance * 100
 
@@ -47,6 +48,9 @@ class Reporter:
             "total_return_percent": round(total_return, 4),
             "total_trades": total_trades,
             "win_rate_percent": round(win_rate, 2),
+            "flat_trades": total_trades - winning_trades - losing_trades,
+            "peak_entry_leverage": round(self.broker.peak_entry_leverage, 6),
+            "liquidations": self.broker.liquidations,
             "winning_trades": winning_trades,
             "losing_trades": losing_trades,
             "max_drawdown_percent": round(max_drawdown, 4),
@@ -81,6 +85,7 @@ class Reporter:
         export_data = {
             "schemaVersion": 1,
             "backtest": {
+                "metadata": self.metadata,
                 "report": self.generate_report(),
                 "equityCurve": self.equity_curve,
             },

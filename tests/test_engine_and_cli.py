@@ -1,4 +1,7 @@
+import hashlib
 import json
+import os
+import py_compile
 import subprocess
 import sys
 import tempfile
@@ -12,6 +15,28 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 class EngineAndCliTests(unittest.TestCase):
+    def test_same_size_strategy_edit_executes_the_exported_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "strategy.py"
+            result = Path(directory) / "result.json"
+            first = (b"from strategies.base import BaseStrategy\n"
+                     b"class Strategy(BaseStrategy):\n"
+                     b"    def update(self, candle): self.broker.buy(1)\n")
+            path.write_bytes(first)
+            timestamp = path.stat().st_mtime_ns
+            py_compile.compile(str(path), doraise=True,
+                               invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+            engine = Engine(PROJECT_ROOT / "examples/sample_ohlcv_m1.csv", "M1", path,
+                            {"output_file": result})
+            for quantity, source in [(1, first), (2, first.replace(b"buy(1)", b"buy(2)"))]:
+                path.write_bytes(source)
+                os.utime(path, ns=(timestamp, timestamp))
+                engine.run()
+                exported = json.loads(result.read_text())
+                hashes = exported["backtest"]["metadata"]["strategySources"]
+                self.assertEqual(hashes[str(path.resolve())], hashlib.sha256(source).hexdigest())
+                self.assertEqual(exported["trade"]["tradeHistory"][0]["quantity"], quantity)
+
     def test_close_signal_fills_at_the_next_open_and_exports_result(self):
         data = """timestamp,open,high,low,close,volume
 2025-01-01T00:00:00Z,100,106,99,105,100
@@ -48,13 +73,38 @@ class Strategy(BaseStrategy):
             )
             report = engine.run()
             result = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(report, engine.run())
+            self.assertEqual(result, json.loads(output_path.read_text(encoding="utf-8")))
+            self.assertEqual(result["backtest"]["equityCurve"][-1]["time"], 1735689780)
+            self.assertEqual(len(result["backtest"]["metadata"]["dataSha256"]), 64)
 
         position = result["trade"]["finishedPositions"][0]
+        entry = result["trade"]["tradeHistory"][0]
+        self.assertEqual(entry["signalBarStart"], 1735689600)
+        self.assertEqual(entry["submittedTime"], 1735689660)
+        self.assertEqual(entry["time"], 1735689660)
         self.assertEqual(position["entryPrice"], 110.0)
         self.assertEqual(position["exitPrice"], 120.0)
         self.assertEqual(report["total_trades"], 1)
         self.assertEqual(result["schemaVersion"], 1)
         self.assertEqual(len(result["backtest"]["equityCurve"]), 3)
+
+    def test_last_open_and_forced_close_have_distinct_times(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory) / "two-bars.csv"
+            data.write_text("timestamp,open,high,low,close\n"
+                            "2025-01-01T00:00Z,100,100,100,100\n"
+                            "2025-01-01T00:05Z,100,102,99,101\n")
+            strategy = Path(directory) / "buy.py"
+            strategy.write_text("from strategies.base import BaseStrategy\n"
+                                "class Strategy(BaseStrategy):\n"
+                                "    def update(self, candle): self.broker.buy()\n")
+            engine = Engine(data, "M5", strategy)
+            engine.run()
+            trade = engine.broker.trade_history[0]
+            self.assertEqual(trade["exitReason"], "end_of_data")
+            self.assertEqual(trade["closeTime"] - trade["openTime"], 300)
+            self.assertEqual(engine.reporter.equity_curve[-1]["time"], trade["closeTime"])
 
     def test_cli_returns_nonzero_on_failure(self):
         command = [

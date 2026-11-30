@@ -17,7 +17,8 @@ def _time_to_unix(value):
         timestamp = timestamp.tz_localize("UTC")
     else:
         timestamp = timestamp.tz_convert("UTC")
-    return int(timestamp.timestamp())
+    seconds = timestamp.timestamp()
+    return int(seconds) if seconds.is_integer() else seconds
 
 
 def _positive_number(value, name):
@@ -57,6 +58,7 @@ class PendingOrder:
     side: str
     size: float | None
     submitted_time: object
+    signal_bar_start: object = None
 
 
 class Broker:
@@ -67,13 +69,20 @@ class Broker:
     that same close.
     """
 
-    def __init__(self, initial_balance=10000.0, leverage=1.0, slippage=0.0, commission=0.0):
+    def __init__(self, initial_balance=10000.0, leverage=1.0, slippage=0.0, commission=0.0,
+                 entry_equity_fraction=None, maintenance_margin_rate=None):
         self.initial_balance = _positive_number(initial_balance, "initial_balance")
         self.cash = self.initial_balance
         self.leverage = _positive_number(leverage, "leverage")
         self.slippage = _rate(slippage, "slippage")
         self.commission = _rate(commission, "commission")
 
+        self.entry_equity_fraction = (None if entry_equity_fraction is None else
+                                      _positive_number(entry_equity_fraction, "entry_equity_fraction"))
+        self.maintenance_margin_rate = (None if maintenance_margin_rate is None else
+                                        _rate(maintenance_margin_rate, "maintenance_margin_rate"))
+        self.peak_entry_leverage = 0.0
+        self.liquidations = 0
         self.position = None
         self.pending_order = None
         self.trade_history = []
@@ -82,6 +91,7 @@ class Broker:
 
         self.current_price = None
         self.current_time = None
+        self.signal_bar_start = None
         self.trade_counter = 1
         self.pos_counter = 1
 
@@ -129,27 +139,29 @@ class Broker:
             raise RuntimeError("Orders can only be submitted while processing a candle.")
         if self.pending_order is not None:
             return False
-        self.pending_order = PendingOrder(side=side, size=size, submitted_time=self.current_time)
+        self.pending_order = PendingOrder(side, size, self.current_time, self.signal_bar_start)
         return True
 
-    def buy(self, size=1.0):
+    def buy(self, size=None):
         """Queue a market buy for the next candle's open.
 
         When short, the fill first closes the short and then opens a long of
         ``size``. A buy while already long is ignored and returns ``False``.
         """
-        size = _positive_number(size, "size")
+        if size is not None:
+            size = _positive_number(size, "size")
         if self.position and self.position.side == "long":
             return False
         return self._queue_order("buy", size)
 
-    def sell(self, size=1.0):
+    def sell(self, size=None):
         """Queue a market sell for the next candle's open.
 
         When long, the fill first closes the long and then opens a short of
         ``size``. A sell while already short is ignored and returns ``False``.
         """
-        size = _positive_number(size, "size")
+        if size is not None:
+            size = _positive_number(size, "size")
         if self.position and self.position.side == "short":
             return False
         return self._queue_order("sell", size)
@@ -168,6 +180,15 @@ class Broker:
         order = self.pending_order
         self.pending_order = None
 
+        first_fill = len(self.raw_trades)
+        filled = self._execute_order(order)
+        for trade in self.raw_trades[first_fill:]:
+            trade["submittedTime"] = _time_to_unix(order.submitted_time)
+            if order.signal_bar_start is not None:
+                trade["signalBarStart"] = _time_to_unix(order.signal_bar_start)
+        return filled
+
+    def _execute_order(self, order):
         if order.side == "close":
             if not self.position:
                 self._reject_order(order, "no open position")
@@ -194,6 +215,26 @@ class Broker:
             execution_price = self.current_price * (1 - self.slippage)
             trade_type = "sell"
 
+        if size is None:
+            if self.entry_equity_fraction is None:
+                size = 1.0
+            elif self.cash <= 0 or self.entry_equity_fraction > self.leverage:
+                self._reject_order(order, "insufficient equity for requested exposure")
+                return False
+            else:
+                fraction = self.entry_equity_fraction
+                # Reserve the entry fee before allocating the target notional.
+                size = self.cash / (1 / fraction + self.commission) / execution_price
+                if not math.isfinite(size) or not math.isfinite(size * execution_price):
+                    self._reject_order(order, "requested exposure exceeds numeric range")
+                    return False
+                # Round down only when the floating-point result exceeds available cash.
+                while (size * execution_price / self.leverage
+                       + size * execution_price * self.commission > self.cash):
+                    size = math.nextafter(size, 0.0)
+                if size <= 0:
+                    self._reject_order(order, "requested exposure is below numeric range")
+                    return False
         notional = size * execution_price
         margin_required = notional / self.leverage
         entry_fee = notional * self.commission
@@ -201,6 +242,7 @@ class Broker:
             self._reject_order(order, "insufficient cash for margin and entry commission")
             return False
 
+        self.peak_entry_leverage = max(self.peak_entry_leverage, notional / self.cash)
         self.cash -= entry_fee
         position = Position(
             id=f"pos-{self.pos_counter}",
@@ -274,6 +316,21 @@ class Broker:
         }
         self.trade_history.append(finished_position)
         self.position = None
+        return True
+
+    def check_maintenance(self):
+        """Liquidate at an observed open or close, including adverse gaps."""
+        if self.position is None or self.maintenance_margin_rate is None:
+            return False
+        maintenance = self.position.size * self.current_price * self.maintenance_margin_rate
+        if self.current_balance > maintenance:
+            return False
+        if self.pending_order is not None:
+            self._reject_order(self.pending_order, "cancelled by maintenance liquidation")
+            self.pending_order = None
+        self._close_position_now()
+        self.trade_history[-1]["exitReason"] = "maintenance"
+        self.liquidations += 1
         return True
 
     def close_position_at_market(self):

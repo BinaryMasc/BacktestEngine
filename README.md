@@ -1,6 +1,6 @@
 # Backtest Engine
 
-A small, deterministic Python CLI for checking trading-strategy ideas against historical OHLCV candles. It is designed for scripts and LLM-generated strategies, while keeping the simulation rules explicit and testable.
+A small, deterministic Python CLI for checking trading-strategy ideas against historical OHLCV candles. It is designed for scripts and LLM-generated strategies (agents can use this tool), while keeping the simulation rules explicit and testable.
 
 The engine is reliable for the bar-based model described below. It is **not** an exchange simulator or investment advice.
 
@@ -49,7 +49,9 @@ Timestamps represent the **start** of each source candle. For example, a row tim
 
 `--timeframe` is optional. Without it, the supplied candles are used as-is. Named options are `M1`, `M5`, `M15`, `M30`, `H1`, `H4`, and `D1`; fixed pandas offsets such as `15min` and `1h` also work.
 
-The target must be a whole multiple of the source interval. Incomplete resampled bars are dropped rather than used as if they were complete.
+The target must be a whole multiple of the source interval. The loader checks grid alignment and drops bins with missing candles. Set `source_timeframe` in the JSON config to declare the input cadence. Otherwise the loader uses the most frequent observed spacing, taking the shortest in a tie. A single as-is row needs an explicit cadence for a distinct close time. Numeric Unix timestamps require `timestamp_unit` set to `s`, `ms`, `us`, or `ns`.
+
+For session-based instruments, set `session_calendar` to a CSV path and request `D1`. Supply sorted, non-overlapping `open,close` timestamp pairs, one continuous interval per trading session. Use UTC or explicit offsets, including holiday and DST adjustments. The loader includes candles from session open up to the scheduled close, excludes outside rows, and drops incomplete sessions. Convert close-labeled vendor candles to start labels before loading.
 
 ## Configuration
 
@@ -69,7 +71,10 @@ The target must be a whole multiple of the source interval. Incomplete resampled
 - `slippage`: decimal adverse price adjustment per fill. `0.0001` is 1 basis point (0.01%).
 - `commission`: decimal fee charged on each fill. `0.0002` is 2 basis points (0.02%).
 
-All rates must be between `0` (inclusive) and `1` (exclusive). The account supports one net position, so leverage is deliberately a simple affordability model; it does not model exchange-specific maintenance margin, liquidation, funding, borrowing, or bankruptcy rules.
+Commission and slippage range from zero inclusive to one exclusive. Two optional config fields control sizing and risk.
+
+- `entry_equity_fraction` sizes quantity-free `buy()` and `sell()` calls at the fill price. For example, `0.5` targets notional equal to half the cash remaining after entry commission. Explicit quantities take precedence. The default is one unit. The report's `peak_entry_leverage` is the highest filled entry notional divided by pre-entry equity.
+- `maintenance_margin_rate` enables liquidation when estimated exit equity is at or below the configured fraction of marked notional. For example, `0.05` sets a 5% threshold. Checks occur at each open before pending orders, immediately after a fill, and at each close. A breach cancels any pending order and closes at the observed price with normal costs. Gaps can leave debt and an insolvent account cannot fund another entry. Omit the field for the original entry-only margin model.
 
 ## Strategy contract
 
@@ -93,7 +98,7 @@ class Strategy(BaseStrategy):
             self.broker.close_position()
 ```
 
-`current_candle` is a pandas `Series` containing `open`, `high`, `low`, `close`, and `volume`; its name is the timestamp.
+`current_candle` is a pandas `Series` containing `open`, `high`, `low`, `close`, and `volume`; its name is the UTC bar start. During `update`, `broker.current_time` is the decision time at the bar close. BTC V2–V5 use the signal bar's start hour, so a signal on the 21:55 M5 bar can fill at 22:00.
 
 ### Broker API
 
@@ -112,12 +117,15 @@ Only one pending order is allowed. A final-candle signal is rejected because no 
 
 ```text
 schemaVersion
+backtest.metadata          # effective config, input and strategy source hashes, timeframe
 backtest.report
 backtest.equityCurve       # UTC Unix seconds and marked-to-market equity
-trade.tradeHistory         # individual entry and exit fills
+trade.tradeHistory         # fills with execution time and, for queued orders, submission time and signal bar start
 trade.finishedPositions    # net P&L includes entry and exit fees
 trade.rejectedOrders
 ```
+
+In new reports, `strategySources` contains the SHA-256 of the entry script bytes compiled for the run. `baseFilesOnDisk` records file snapshots for imported strategy classes. Python can reuse imported modules within a process.
 
 This schema is intentionally documented as the engine's own format. It is not advertised as compatible with another tool unless an importer test is added for that tool's pinned schema version.
 
@@ -126,9 +134,19 @@ This schema is intentionally documented as the engine's own format. It is not ad
 - This is a bar-based market-order simulator. It does not model intrabar order priority, limit/stop orders, partial fills, spreads, or market impact.
 - Slippage is a fixed adverse percentage. Commission is charged on both entry and exit.
 - Drawdown is calculated from candle-close marked-to-market equity. It cannot show a path inside an OHLC candle; use finer-grained data when that matters.
-- Multi-asset portfolios, maintenance margin, liquidation, funding, and exchange-specific rules are outside this project's intentionally small scope.
+- Margin checks observe opens and closes. Venue-specific liquidation tiers, intrabar margin calls, funding and contract multipliers require a separate instrument model.
 
 For strategy viability, use data and costs representative of the venue, test out-of-sample periods, and treat results as a research signal rather than a guarantee.
+
+## Frozen BTC pullback comparison
+
+From the project root, run the frozen V5 parameters on contiguous full UTC days after the original selection period. This example uses the local BTC/USDT minute candles from Binance spot, May through October 2026.
+
+```bash
+python -m scripts.evaluate_pullback --data data/btcusdt_binance_m1_2026_05_to_10.csv --output results/pullback_forward_may_oct_2026.json
+```
+
+The comparison runs at 2 and 4 bp commission per fill, with 1 bp slippage. Each of 500 seeded controls randomizes entry times within the signal window while matching V5's realized trading dates, daily counts, holding period, and quantity. This tests timing conditional on trading those days. The JSON includes monthly net P&L, the control median, and the number of controls V5 beat.
 
 ## Testing
 
