@@ -32,7 +32,8 @@ Include a comment header at the top of every script you create or modify. Identi
 - Use `scripts/test_strategy.py` as the minimal example. Export a class named `Strategy` that accepts a broker and implements `update(current_candle)`.
 - Compute signals from completed candles. `current_candle.name` is the UTC bar start and `broker.current_time` is the decision time at the close.
 - Queue entries with `broker.buy(size=...)` or `broker.sell(size=...)` and exits with `broker.close_position()`. The engine fills at the next bar's open and supports one net position and one pending order. Explicit sizes are in base units.
-- Keep local buy experiments under `scripts/test_buy*`. Git ignores these files. Keep regression tests in `tests/` and give shared examples or evaluators a version-controlled strategy.
+- Keep every version and variant of a strategy in one script. Define each version as a named class in that file, for example a base class plus subclasses that change parameters, and point the module-level `Strategy` export at the current candidate. Do not create separate wrapper scripts per version. When an evaluator or test needs another version, select its class by name from the same file.
+- Keep local experiments under `strategies/tests/`. Git ignores these files. Keep regression tests in `tests/` and give shared examples or evaluators a version-controlled strategy.
 
 ## Check the result
 
