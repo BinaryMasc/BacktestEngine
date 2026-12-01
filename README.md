@@ -13,6 +13,14 @@ The engine is reliable for the bar-based model described below. It is **not** an
 - Reports net P&L, win rate, rejected orders, and maximum drawdown from marked-to-market equity.
 - Exports a versioned JSON result containing the report, equity curve, fills, positions, and rejected orders.
 
+## Dashboard
+![alt text](img/image.png)
+
+
+![alt text](img/image_2.png)
+
+![alt text](img/image_3.png)
+
 ## Quick start
 
 Python 3.10 or newer is required.
@@ -159,3 +167,20 @@ The regression suite covers next-open execution, fee-inclusive trade P&L, marked
 ## Safety for agent-generated strategies
 
 Strategy modules are executed as normal Python code in the current process. Run only trusted strategies. If an LLM or another user generates code you have not reviewed, execute the engine in an isolated environment with no credentials or sensitive files.
+
+## Research dashboard
+
+A private, dependency-free web dashboard ships in `dashboard/`. It binds only to the loopback interface.
+
+```bash
+.venv/bin/python -m dashboard            # http://127.0.0.1:8765/
+.venv/bin/python -m dashboard --port 9000
+```
+
+- **Strategies** lists every strategy file, its header, the hypothesis with its linked research note, and each class/version with effective parameters.
+- **Results** shows detailed statistics for any engine result under `results/`, including CAGR, Sharpe, Sortino, profit factor, exposure, streaks, and monthly returns. It also charts equity, drawdown, and price candles with trade markers, plus the position ledger.
+- **Compare** groups results by symbol and overlays normalized equity and drawdown. It flags runs whose period, timeframe, costs, or sizing differ.
+- **Run** launches backtests of any named class in a strategy file via `python -m dashboard.runner`, writing to `results/dashboard/<SYMBOL>/`, and runs the unittest suite with a live log.
+- **Research** renders the notes in `trading-research-findings/`.
+
+Symbols come from the result metadata, a `symbol` CSV column, or the data filename. Results produced before metadata export show "no metadata"; choose their data file manually to draw the price chart.

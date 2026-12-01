@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- author: Claude Opus 5.5 | hypothesis: n/a (tooling) - research dashboard shell | version: 1.0.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backtest Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 13 L5 8 L8 10 L15 3' stroke='%2330a46c' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">◢</span> Backtest Dashboard <span id="root-name" class="muted"></span></div>
+    <nav id="nav">
+      <a href="#/overview" data-tab="overview">Overview</a>
+      <a href="#/strategies" data-tab="strategies">Strategies</a>
+      <a href="#/results" data-tab="results">Results</a>
+      <a href="#/compare" data-tab="compare">Compare</a>
+      <a href="#/run" data-tab="run">Run</a>
+      <a href="#/research" data-tab="research">Research</a>
+    </nav>
+    <div class="actions">
+      <button id="refresh" class="ghost" title="Rescan project files">↻ Rescan</button>
+      <button id="theme" class="ghost" title="Toggle theme">◐</button>
+    </div>
+  </header>
+  <main id="app"><p class="muted pad">Loading…</p></main>
+  <div id="tooltip" class="tooltip" hidden></div>
+  <script src="/charts.js"></script>
+  <script src="/markdown.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
