@@ -17,6 +17,16 @@ Start with the bundled candles and example strategy to verify the installation.
 
 For a research run, substitute the data and strategy paths and choose a distinct output filename. The CSV needs ordered, unique bar-start timestamps and numeric `open`, `high`, `low`, and `close` columns. Volume is optional. Omit `--timeframe` to keep the input bars, or use a whole multiple of their interval to resample. See the [README](README.md) for timestamp units, session calendars, sizing, and fees.
 
+## Write a script
+
+Include a comment header at the top of every script you create or modify. Identify the author, briefly state the hypothesis the script is based on, and record the script version. Place the header after the shebang if there is one.
+
+```python
+# author: <author name>
+# hypothesis: <hypothesis the script is based on>
+# version: <script version>
+```
+
 ## Write a strategy
 
 - Use `scripts/test_strategy.py` as the minimal example. Export a class named `Strategy` that accepts a broker and implements `update(current_candle)`.

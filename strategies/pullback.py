@@ -1,3 +1,6 @@
+# Title: pullback-example
+# Author: Nobody
+
 from collections import deque
 
 from strategies.base import BaseStrategy

@@ -9,3 +9,6 @@ dat/
 results/
 /scripts/test_buy*
 .DS_Store
+
+trading-research-findings/*
+!trading-research-findings/README.md
