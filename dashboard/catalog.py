@@ -410,6 +410,10 @@ def compute_stats(data):
     losses = [p for p in pnls if p < 0]
     gross_win, gross_loss = sum(wins), -sum(losses)
     holds = [(p["closeTime"] - p["openTime"]) for p in positions if p.get("closeTime") and p.get("openTime")]
+    win_holds = [(p["closeTime"] - p["openTime"]) for p in positions
+                 if p.get("closeTime") and p.get("openTime") and float(p.get("pnl", 0.0)) > 0]
+    loss_holds = [(p["closeTime"] - p["openTime"]) for p in positions
+                  if p.get("closeTime") and p.get("openTime") and float(p.get("pnl", 0.0)) < 0]
     stats["trades"] = {
         "count": len(pnls),
         "netPnl": sum(pnls),
@@ -425,6 +429,8 @@ def compute_stats(data):
         "maxConsecutiveWins": _max_streak([p > 0 for p in pnls], True),
         "maxConsecutiveLosses": _max_streak([p < 0 for p in pnls], True),
         "avgHoldSeconds": sum(holds) / len(holds) if holds else None,
+        "avgWinHoldSeconds": sum(win_holds) / len(win_holds) if win_holds else None,
+        "avgLossHoldSeconds": sum(loss_holds) / len(loss_holds) if loss_holds else None,
         "longs": sum(1 for p in positions if p.get("type") == "long"),
         "shorts": sum(1 for p in positions if p.get("type") == "short"),
         "longPnl": sum(float(p.get("pnl", 0)) for p in positions if p.get("type") == "long"),
@@ -488,11 +494,31 @@ def compute_stats(data):
             "worstDayPercent": daily_returns.min() * 100 if len(daily_returns) else None,
             "positiveDaysPercent": (daily_returns > 0).mean() * 100 if len(daily_returns) else None,
         }
+        # "trades" counts closes in the month (sums to the total); "activeTrades" counts
+        # positions open at any moment of the month (a long trade counts in every month it spans).
+        closed_by_month, active_by_month, active_by_year = {}, {}, {}
+        for p in positions:
+            if not (p.get("openTime") and p.get("closeTime")):
+                continue
+            opened = pd.Timestamp(int(p["openTime"]), unit="s", tz="UTC")
+            closed = pd.Timestamp(int(p["closeTime"]), unit="s", tz="UTC")
+            key = closed.strftime("%Y-%m")
+            closed_by_month[key] = closed_by_month.get(key, 0) + 1
+            for period in pd.period_range(opened.tz_localize(None).to_period("M"),
+                                          closed.tz_localize(None).to_period("M"), freq="M"):
+                active_by_month[str(period)] = active_by_month.get(str(period), 0) + 1
+            for year in range(opened.year, closed.year + 1):
+                active_by_year[str(year)] = active_by_year.get(str(year), 0) + 1
         month_end = eq.resample("ME").last().dropna()
         previous = start_equity
         for stamp, value in month_end.items():
-            monthly.append({"month": stamp.strftime("%Y-%m"), "returnPercent": (value / previous - 1) * 100})
+            key = stamp.strftime("%Y-%m")
+            monthly.append({"month": key, "returnPercent": (value / previous - 1) * 100,
+                            "pnl": value - previous,
+                            "trades": closed_by_month.get(key, 0),
+                            "activeTrades": active_by_month.get(key, 0)})
             previous = value
+        stats["activeTradesByYear"] = active_by_year
 
     cumulative, running = [], 0.0
     for p in positions:

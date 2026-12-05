@@ -207,7 +207,8 @@ async function resultView(params) {
       ${card("Avg trade", signed(t.avgTrade), `payoff ${num(t.payoffRatio)}`)}
       ${card("Avg win / loss", `<span class="pos">${num(t.avgWin, 0)}</span> / <span class="neg">${num(t.avgLoss, 0)}</span>`)}
       ${card("Fees paid", num(t.totalFees), `gross P&L ${num(t.grossPnl)}`)}
-      ${card("Exposure", pct(e.exposurePercent, 1), `avg hold ${dur(t.avgHoldSeconds)}`)}
+      ${card("Exposure", pct(e.exposurePercent, 1), "time in market")}
+      ${card("Avg time / trade", dur(t.avgHoldSeconds), `<span class="pos">win ${dur(t.avgWinHoldSeconds)}</span> · <span class="neg">loss ${dur(t.avgLossHoldSeconds)}</span>`)}
       ${card("Streaks", `${t.maxConsecutiveWins} / ${t.maxConsecutiveLosses}`, "max wins / losses")}
       ${card("Rejected orders", r.rejected_orders, r.liquidations ? `<span class="neg">${r.liquidations} liquidations</span>` : "")}
       ${card("Peak leverage", num(r.peak_entry_leverage, 3))}
@@ -218,7 +219,7 @@ async function resultView(params) {
       <div class="muted" style="font-size:12px;margin:4px 0 8px">Drag to zoom · double-click to reset · click a trade row below to jump to it. ▲ long entry, ▼ short entry, ✕ exit.</div>
       <div class="chart tall" id="c-price"></div><div id="price-status" class="muted" style="font-size:12px"></div></div>
     <div class="grid two">
-      <div class="panel"><h2>Monthly returns</h2><div id="heatmap"></div></div>
+      <div class="panel"><div class="row" style="align-items:baseline;flex-wrap:wrap;gap:6px 14px"><h2 style="margin:0">Monthly returns</h2><span class="spacer"></span><span id="month-stats" class="muted" style="font-size:12px"></span><label class="muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="month-trades-toggle">Show trades by month</label></div><div id="heatmap" class="hide-month-trades"></div></div>
       <div class="panel"><h2>Trade P&amp;L distribution</h2><div class="chart short" id="c-hist"></div>
         <h3>Daily stats</h3><table class="kv"><tbody>
           <tr><td>Best / worst day</td><td>${signed(e.bestDayPercent, 2, "%")} / ${signed(e.worstDayPercent, 2, "%")}</td></tr>
@@ -238,11 +239,23 @@ async function resultView(params) {
   Charts.line(el("c-dd"), { series: [{ name: "Drawdown", points: d.series.drawdown, color: getComputedStyle(document.documentElement).getPropertyValue("--neg"), fill: true }], yFormat: (v) => `${num(v, 1)}%`, includeZero: true });
 
   // monthly heatmap
-  const months = {}; d.monthly.forEach((x) => { const [y, mo] = x.month.split("-"); (months[y] ||= {})[+mo] = x.returnPercent; });
+  const months = {}; d.monthly.forEach((x) => { const [y, mo] = x.month.split("-"); (months[y] ||= {})[+mo] = { r: x.returnPercent, n: x.trades ?? 0, a: x.activeTrades ?? 0 }; });
   const maxAbs = Math.max(0.01, ...d.monthly.map((x) => Math.abs(x.returnPercent)));
-  const cell = (v) => v === undefined ? "<div></div>" : `<div style="background:${v >= 0 ? "var(--pos)" : "var(--neg)"};color:${Math.abs(v) / maxAbs > 0.45 ? "#fff" : "var(--text)"};background:color-mix(in srgb, ${v >= 0 ? "var(--pos)" : "var(--neg)"} ${Math.round(12 + 78 * Math.abs(v) / maxAbs)}%, transparent)">${num(v, 1)}</div>`;
+  const tradesLabel = (a, n) => `<div class="month-trades" style="font-size:10px;opacity:.75;padding:0;white-space:nowrap">${a}a · ${n}c</div>`;
+  const activeByYear = d.stats.activeTradesByYear || {};
+  const cell = (x) => { if (x === undefined) return "<div></div>"; const v = x.r, c = v >= 0 ? "var(--pos)" : "var(--neg)";
+    return `<div title="${num(v, 2)}% · ${x.a} trades activos · ${x.n} cerrados" style="color:${Math.abs(v) / maxAbs > 0.45 ? "#fff" : "var(--text)"};background:color-mix(in srgb, ${c} ${Math.round(12 + 78 * Math.abs(v) / maxAbs)}%, transparent)">${num(v, 1)}${tradesLabel(x.a, x.n)}</div>`; };
+  const mPos = d.monthly.filter((x) => x.returnPercent > 0).length, mNeg = d.monthly.filter((x) => x.returnPercent < 0).length, mN = d.monthly.length;
+  const avgOf = (k) => mN ? d.monthly.reduce((acc, x) => acc + (x[k] ?? 0), 0) / mN : null;
+  el("month-stats").innerHTML = mN ? `<span title="Months with return > 0 over all ${mN} months">Positive months <b>${pct(mPos / mN * 100, 1)}</b></span> · ` +
+    `<span title="${mN - mPos - mNeg} flat months (0%) not counted">Months <b class="pos">${mPos}</b> + / <b class="neg">${mNeg}</b> −</span> · ` +
+    `<span title="Arithmetic mean over all ${mN} months">Avg month <b class="${avgOf("returnPercent") >= 0 ? "pos" : "neg"}">${signed(avgOf("returnPercent"), 2, "%")}</b> (${signed(avgOf("pnl"))})</span>` : "";
+  const totalTrades = d.monthly.reduce((a, x) => a + (x.trades ?? 0), 0);
   el("heatmap").innerHTML = `<div class="heatmap" style="grid-template-columns:44px repeat(12,1fr) 56px"><div class="h"></div>${"JFMAMJJASOND".split("").map((c) => `<div class="h">${c}</div>`).join("")}<div class="h">Year</div>${Object.entries(months).map(([y, ms]) =>
-    `<div class="h">${y}</div>${Array.from({ length: 12 }, (_, i) => cell(ms[i + 1])).join("")}<div class="h"><b>${num((Object.values(ms).reduce((a, v) => a * (1 + v / 100), 1) - 1) * 100, 1)}</b></div>`).join("")}</div>`;
+    `<div class="h">${y}</div>${Array.from({ length: 12 }, (_, i) => cell(ms[i + 1])).join("")}<div class="h"><b>${num((Object.values(ms).reduce((a, x) => a * (1 + x.r / 100), 1) - 1) * 100, 1)}</b>${tradesLabel(activeByYear[y] ?? 0, Object.values(ms).reduce((a, x) => a + x.n, 0))}</div>`).join("")}</div>
+    <div class="muted" style="font-size:12px;margin-top:8px">Return % per month, marked to market (includes open positions).<span class="month-trades"> <b>a</b> = trades open at any point in the month (a long trade counts in every month it spans), <b>c</b> = trades closed that month.</span> Total: <b>${totalTrades}</b> trades.</div>`;
+
+  el("month-trades-toggle").onchange = (ev) => el("heatmap").classList.toggle("hide-month-trades", !ev.target.checked);
 
   // P&L histogram
   const pnls = d.series.tradePnls;

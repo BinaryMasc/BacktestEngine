@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # author: Claude Fable 5.2
-# hypothesis: Binance's public USDT-margined perpetual archives (klines and funding rates) are complete enough to backtest perpetual strategies with funding costs
-# version: 1.0.0
+# hypothesis: Binance's public USDT-margined futures archives (perpetual klines and funding rates, quarterly delivery klines) are complete enough to backtest futures strategies with their carrying costs
+# version: 1.1.0
 
 """Download USDT-M perpetual klines and funding rates from data.binance.vision.
 
@@ -15,6 +15,15 @@ was listed are skipped. A month whose monthly kline archive is not published
 yet is filled from daily archives.
 
     .venv/bin/python scripts/download_binance_futures.py --symbols BTCUSDT ETHUSDT --start 2020-01 --end 2026-11
+
+With ``--delivery`` it downloads the quarterly delivery contracts of each symbol
+instead (``BTCUSDT_210326`` and so on, expiring 08:00 UTC on the last Friday of
+March, June, September and December) and writes one file with a ``contract``
+column holding the expiry date:
+
+* ``{symbol}_binance_delivery_{interval}_{start}_to_{end}.csv``: timestamp, contract, open, high, low, close, volume
+
+    .venv/bin/python scripts/download_binance_futures.py --delivery --symbols BTCUSDT --start 2021-01 --end 2026-11
 """
 
 import argparse
@@ -87,6 +96,32 @@ def funding_month(symbol, month):
     return frame
 
 
+def quarterly_expiries(start, end):
+    """Last Friday of each quarter-end month from ``start`` to two quarters past ``end``."""
+    months = pd.period_range(start, pd.Period(end, freq="M") + 6, freq="M")
+    return [max(day for day in pd.date_range(month.start_time, month.end_time) if day.weekday() == 4)
+            for month in months if month.month % 3 == 0]
+
+
+def delivery(symbol, interval, start, end):
+    """Bars of every quarterly contract of ``symbol`` trading between ``start`` and ``end``, or None."""
+    jobs = []
+    for expiry in quarterly_expiries(start, end):
+        last = expiry.to_period("M")
+        months = [str(month) for month in pd.period_range(last - 7, last, freq="M") if start <= str(month) <= end]
+        jobs += [(expiry, month) for month in months]
+    with ThreadPoolExecutor(8) as pool:
+        frames = list(pool.map(lambda job: klines_month(f"{symbol}_{job[0]:%y%m%d}", interval, job[1]), jobs))
+    parts = [frame.assign(contract=f"{expiry:%Y-%m-%d}") for (expiry, _), frame in zip(jobs, frames) if frame is not None]
+    if not parts:
+        return None
+    frame = pd.concat(parts)
+    stamps = pd.to_datetime(frame["timestamp"].astype("int64"), unit="ms", utc=True)
+    frame["timestamp"] = stamps.dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    frame = frame.drop_duplicates(["contract", "timestamp"]).sort_values(["contract", "timestamp"])
+    return frame[["timestamp", "contract", "open", "high", "low", "close", "volume"]]
+
+
 def save(parts, path, round_to=None):
     frame = pd.concat([part for part in parts if part is not None])
     stamps = pd.to_datetime(frame["timestamp"].astype("int64"), unit="ms", utc=True)
@@ -105,11 +140,21 @@ def main():
     parser.add_argument("--end", required=True, help="last month, YYYY-MM")
     parser.add_argument("--interval", default="1h")
     parser.add_argument("--out", default=str(ROOT / "data"))
+    parser.add_argument("--delivery", action="store_true", help="download the quarterly delivery contracts instead of the perpetual")
     args = parser.parse_args()
 
     months = [str(period) for period in pd.period_range(args.start, args.end, freq="M")]
     out = Path(args.out)
     for symbol in args.symbols:
+        if args.delivery:
+            frame = delivery(symbol, args.interval, args.start, args.end)
+            if frame is None:
+                print(f"{symbol}: no delivery archives found")
+                continue
+            path = out / f"{symbol.lower()}_binance_delivery_{args.interval}_{args.start}_to_{args.end}.csv"
+            frame.to_csv(path, index=False)
+            print(f"{path.name}: {len(frame)} rows, {frame.contract.nunique()} contracts, {frame.timestamp.min()} to {frame.timestamp.max()}")
+            continue
         with ThreadPoolExecutor(8) as pool:
             klines = list(pool.map(lambda month: klines_month(symbol, args.interval, month), months))
             funding = list(pool.map(lambda month: funding_month(symbol, month), months))

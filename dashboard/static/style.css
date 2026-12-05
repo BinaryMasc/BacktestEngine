@@ -130,3 +130,4 @@ details summary { cursor: pointer; color: var(--muted); margin: 6px 0; }
 .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
 .docstring { white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); padding: 10px 12px; border-radius: 8px; margin: 0 0 10px; }
+.hide-month-trades .month-trades { display: none !important; }
