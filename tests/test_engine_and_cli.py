@@ -89,6 +89,57 @@ class Strategy(BaseStrategy):
         self.assertEqual(result["schemaVersion"], 1)
         self.assertEqual(len(result["backtest"]["equityCurve"]), 3)
 
+    def test_funding_is_charged_to_the_position_held_into_each_settlement(self):
+        data = """timestamp,open,high,low,close,volume
+2025-01-01T00:00:00Z,100,106,99,105,100
+2025-01-01T00:01:00Z,110,116,109,115,100
+2025-01-01T00:02:00Z,120,126,119,125,100
+2025-01-01T00:03:00Z,130,136,129,135,100
+2025-01-01T00:04:00Z,140,146,139,145,100
+"""
+        # The 00:01 settlement lands on the entry fill and is not charged; 00:02 and
+        # 00:03 are, at those opens. The 00:03 payment precedes the close filled there.
+        funding = """timestamp,rate
+2025-01-01T00:00:00Z,0.5
+2025-01-01T00:01:00Z,0.5
+2025-01-01T00:02:00Z,0.01
+2025-01-01T00:03:00Z,-0.02
+2025-01-01T00:04:00Z,0.5
+"""
+        strategy = """from strategies.base import BaseStrategy
+
+class Strategy(BaseStrategy):
+    def __init__(self, broker):
+        super().__init__(broker)
+        self.calls = 0
+        self.seen = []
+
+    def update(self, current_candle):
+        self.calls += 1
+        self.seen.append(self.broker.last_funding_rate)
+        if self.calls == 1:
+            self.broker.buy(size=2)
+        elif self.calls == 3:
+            self.broker.close_position()
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            directory_path = Path(directory)
+            (directory_path / "candles.csv").write_text(data, encoding="utf-8")
+            (directory_path / "funding.csv").write_text(funding, encoding="utf-8")
+            (directory_path / "strategy.py").write_text(strategy, encoding="utf-8")
+            engine = Engine(directory_path / "candles.csv", None, directory_path / "strategy.py",
+                            {"initial_balance": 1000, "funding_rates": str(directory_path / "funding.csv")})
+            report = engine.run()
+
+        position = engine.broker.trade_history[0]
+        paid = 2 * 120 * 0.01 + 2 * 130 * -0.02
+        self.assertAlmostEqual(position["fundingPaid"], paid)
+        self.assertAlmostEqual(position["pnl"], 2 * (130 - 110) - paid)
+        self.assertAlmostEqual(report["final_balance"], 1000 + 2 * (130 - 110) - paid, places=2)
+        self.assertAlmostEqual(report["funding_paid"], paid)
+        self.assertEqual(engine.strategy.seen, [None, 0.5, 0.01, -0.02, 0.5])
+        self.assertEqual(len(engine.reporter.metadata["fundingRatesSha256"]), 64)
+
     def test_last_open_and_forced_close_have_distinct_times(self):
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory) / "two-bars.csv"

@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import sys
 
+import pandas as pd
+
 from engine.broker import Broker
 from engine.data_loader import DataLoader, file_digest
 from engine.reporter import Reporter
@@ -25,6 +27,8 @@ class Engine:
             data_path, timeframe, source_timeframe=config.get("source_timeframe"),
             session_calendar=config.get("session_calendar"), timestamp_unit=config.get("timestamp_unit"),
         )
+        self.funding_path = config.get("funding_rates")
+        self.funding = self._load_funding(self.funding_path) if self.funding_path else []
         self.strategy_path = strategy_path
         self.output_file = config.get("output_file")
         self._started = False
@@ -50,8 +54,22 @@ class Engine:
             "timeframe": loader.timeframe, "sourceInterval": str(loader.source_interval),
             "timestampUnit": loader.timestamp_unit,
             "calendarSha256": loader.calendar_digest,
+            "fundingRates": str(self.funding_path) if self.funding_path else None,
+            "fundingRatesSha256": file_digest(self.funding_path) if self.funding_path else None,
             "config": {name: getattr(self.broker, name) for name in BROKER_OPTIONS},
         }
+
+    @staticmethod
+    def _load_funding(path):
+        """Funding settlements as sorted (UTC time, rate) pairs from a ``timestamp,rate`` CSV."""
+        table = pd.read_csv(path)
+        if not {"timestamp", "rate"} <= set(table.columns):
+            raise ValueError("funding_rates CSV needs 'timestamp' and 'rate' columns.")
+        times = pd.to_datetime(table["timestamp"], utc=True)
+        rates = pd.to_numeric(table["rate"], errors="raise")
+        if times.isna().any() or rates.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+            raise ValueError("funding_rates needs unique, increasing timestamps and numeric rates.")
+        return list(zip(times, rates.astype(float)))
 
     def _load_strategy(self):
         print(f"Loading strategy from {self.strategy_path}...")
@@ -83,14 +101,23 @@ class Engine:
         self._started = True
         print("Starting backtest...")
         last_candle = None
+        funding, next_funding = self.funding, 0
 
         for candle in self.data_loader.get_iterator():
             candle_time = candle.name
+            if last_candle is None:   # settlements at or before the first open have no position to charge
+                while next_funding < len(funding) and funding[next_funding][0] <= candle_time:
+                    next_funding += 1
 
             # Orders submitted after the previous candle close fill at this
             # candle's open. The strategy cannot observe this candle before
             # that fill occurs.
             self.broker.update_price(candle["open"], candle_time)
+            # Funding due since the previous open is charged to the position
+            # held into this open, before any queued order changes it.
+            while next_funding < len(funding) and funding[next_funding][0] <= candle_time:
+                self.broker.apply_funding(funding[next_funding][1], funding[next_funding][0])
+                next_funding += 1
             self.broker.check_maintenance()
             if self.broker.execute_pending_order():
                 self.broker.check_maintenance()

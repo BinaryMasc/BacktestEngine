@@ -50,6 +50,7 @@ class Position:
     entry_time: object
     margin_required: float
     entry_fee: float
+    funding_paid: float = 0.0
     trades: list[str] = field(default_factory=list)
 
 
@@ -83,6 +84,9 @@ class Broker:
                                         _rate(maintenance_margin_rate, "maintenance_margin_rate"))
         self.peak_entry_leverage = 0.0
         self.liquidations = 0
+        self.funding_paid = 0.0
+        self.last_funding_rate = None
+        self.last_funding_time = None
         self.position = None
         self.pending_order = None
         self.trade_history = []
@@ -99,6 +103,29 @@ class Broker:
         """Mark the account to a valid market price and timestamp."""
         self.current_price = _positive_number(price, "price")
         self.current_time = time
+
+    def apply_funding(self, rate, time=None):
+        """Settle one perpetual funding payment at the current price.
+
+        A positive rate moves ``size * price * rate`` from a long to the
+        shorts; a negative rate pays the long. The latest rate stays readable
+        by the strategy as ``last_funding_rate``. Returns the amount paid.
+        """
+        rate = float(rate)
+        if not math.isfinite(rate):
+            raise ValueError("funding rate must be finite.")
+        self.last_funding_rate = rate
+        self.last_funding_time = self.current_time if time is None else time
+        if self.position is None:
+            return 0.0
+        if self.current_price is None:
+            raise RuntimeError("Cannot settle funding without a market price.")
+        direction = 1 if self.position.side == "long" else -1
+        payment = direction * self.position.size * self.current_price * rate
+        self.cash -= payment
+        self.position.funding_paid += payment
+        self.funding_paid += payment
+        return payment
 
     def _get_unix_time(self):
         if self.current_time is None:
@@ -285,7 +312,7 @@ class Broker:
 
         exit_fee = exit_price * position.size * self.commission
         exit_trade_pnl = gross_pnl - exit_fee
-        net_pnl = gross_pnl - position.entry_fee - exit_fee
+        net_pnl = gross_pnl - position.entry_fee - exit_fee - position.funding_paid
         self.cash += exit_trade_pnl
 
         trade_id = self._log_trade(
@@ -308,6 +335,7 @@ class Broker:
             "grossPnl": gross_pnl,
             "entryFee": position.entry_fee,
             "exitFee": exit_fee,
+            "fundingPaid": position.funding_paid,
             "pnl": net_pnl,
             "openTime": _time_to_unix(position.entry_time),
             "closeTime": self._get_unix_time(),

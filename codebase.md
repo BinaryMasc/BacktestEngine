@@ -19,7 +19,7 @@ main.py              CLI entry point
 
 For each source or resampled candle, the engine:
 
-1. Marks the broker to the candle open and fills any order queued by the prior candle.
+1. Marks the broker to the candle open, settles any funding due since the previous open on the position held (when `funding_rates` is configured), and fills any order queued by the prior candle.
 2. Marks the broker to the candle close.
 3. Calls `Strategy.update(candle)`, which may queue one order for the next open.
 4. Records marked-to-market equity at the close.

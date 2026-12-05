@@ -84,6 +84,8 @@ Commission and slippage range from zero inclusive to one exclusive. Two optional
 - `entry_equity_fraction` sizes quantity-free `buy()` and `sell()` calls at the fill price. For example, `0.5` targets notional equal to half the cash remaining after entry commission. Explicit quantities take precedence. The default is one unit. The report's `peak_entry_leverage` is the highest filled entry notional divided by pre-entry equity.
 - `maintenance_margin_rate` enables liquidation when estimated exit equity is at or below the configured fraction of marked notional. For example, `0.05` sets a 5% threshold. Checks occur at each open before pending orders, immediately after a fill, and at each close. A breach cancels any pending order and closes at the observed price with normal costs. Gaps can leave debt and an insolvent account cannot fund another entry. Omit the field for the original entry-only margin model.
 
+- `funding_rates` charges perpetual-futures funding. Set it to a CSV with `timestamp` and `rate` columns, one row per settlement in UTC, with the rate as a decimal (`0.0001` is 0.01%). At each candle open the engine settles every row dated after the previous open and up to this one, before filling a queued order. A long pays `size * open * rate` and a short receives it, so a negative rate pays the long. A position opened at a settlement time is not charged for it, and one closed there is. Positions report `fundingPaid`, their `pnl` is net of it, and the report totals it in `funding_paid`. Strategies can read the latest settled rate as `broker.last_funding_rate`. `scripts/download_binance_futures.py` writes this file for Binance USDT-margined perpetuals.
+
 ## Strategy contract
 
 The strategy path must be a Python module exposing a `Strategy` class. It receives the broker in its constructor and implements `update(current_candle)`. Inheriting `BaseStrategy` is recommended but not required.
@@ -142,7 +144,7 @@ This schema is intentionally documented as the engine's own format. It is not ad
 - This is a bar-based market-order simulator. It does not model intrabar order priority, limit/stop orders, partial fills, spreads, or market impact.
 - Slippage is a fixed adverse percentage. Commission is charged on both entry and exit.
 - Drawdown is calculated from candle-close marked-to-market equity. It cannot show a path inside an OHLC candle; use finer-grained data when that matters.
-- Margin checks observe opens and closes. Venue-specific liquidation tiers, intrabar margin calls, funding and contract multipliers require a separate instrument model.
+- Margin checks observe opens and closes. Venue-specific liquidation tiers, intrabar margin calls and contract multipliers require a separate instrument model. Funding is settled at the candle open with that open as the mark price, and only when `funding_rates` is set.
 
 For strategy viability, use data and costs representative of the venue, test out-of-sample periods, and treat results as a research signal rather than a guarantee.
 

@@ -51,6 +51,7 @@ class Reporter:
             "flat_trades": total_trades - winning_trades - losing_trades,
             "peak_entry_leverage": round(self.broker.peak_entry_leverage, 6),
             "liquidations": self.broker.liquidations,
+            "funding_paid": round(self.broker.funding_paid, 6),
             "winning_trades": winning_trades,
             "losing_trades": losing_trades,
             "max_drawdown_percent": round(max_drawdown, 4),
