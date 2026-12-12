@@ -1,0 +1,8 @@
+{
+    "initial_balance": 100000.0,
+    "leverage": 20.0,
+    "slippage": 0.0001,
+    "commission": 0.0,
+    "source_timeframe": "1h",
+    "funding_rates": "data/spx_financing_fedfunds_2010-11_to_2026-10.csv"
+}

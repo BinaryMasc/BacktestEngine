@@ -115,6 +115,7 @@ class Strategy(BaseStrategy):
 - `buy(size)`: queue a long entry for the next candle open. If currently short, it closes the short and opens the requested long at that open.
 - `sell(size)`: queue a short entry for the next candle open. If currently long, it closes the long and opens the requested short at that open.
 - `close_position()`: queue a close for the next candle open.
+- `resize_position(size)`: queue a change of the open position to `size` base units at the next candle open. Only the difference trades: an increase is averaged into the entry price, a decrease realizes P&L on the part given up, and slippage and commission apply to the difference. The finished position records the total P&L and a `resizes` count. It returns `False` without a position, and an increase the margin cannot carry is rejected.
 - `has_open_position()`: whether a position is currently open.
 - `has_pending_order()`: whether an order is waiting for the next candle.
 - `current_balance`: marked-to-market account equity, including unrealized P&L and estimated exit fees. It is not cash alone.
