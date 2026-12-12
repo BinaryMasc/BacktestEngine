@@ -1,6 +1,6 @@
-// author: Claude Opus 5.5
+// author: Claude Opus 5.5, Claude Fable 5.2
 // hypothesis: n/a (tooling) - single-page dashboard: strategies, hypotheses, results, comparisons, runs and tests
-// version: 1.0.0
+// version: 1.1.0
 "use strict";
 
 const { esc } = Charts;
@@ -26,6 +26,38 @@ const pf = (v) => v === "inf" ? "∞" : num(v, 2);
 const card = (label, value, hint = "") => `<div class="card"><div class="label">${label}</div><div class="value">${value}</div>${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
 const symbols = () => [...new Set(OV.results.results.map((r) => r.symbol))].sort();
 const el = (id) => document.getElementById(id);
+
+// Print a rendered document through a hidden iframe; the browser's print dialog offers "Save as PDF".
+// The iframe title becomes the default PDF file name.
+const PRINT_CSS = `@page { size: A4; margin: 18mm 16mm; }
+  body { font: 11pt/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1b1f24; margin: 0; }
+  .doc-meta { color: #66707c; font-size: 9pt; border-bottom: 1px solid #d0d5db; padding-bottom: 6px; margin-bottom: 14px; }
+  h1 { font-size: 18pt; margin: 0 0 10px; } h2 { font-size: 14pt; border-bottom: 1px solid #d0d5db; padding-bottom: 3px; margin-top: 18px; }
+  h3 { font-size: 12pt; } h1, h2, h3, h4 { break-after: avoid; }
+  table { border-collapse: collapse; margin: 8px 0; font-size: 9.5pt; break-inside: avoid; }
+  td, th { border: 1px solid #c4cad1; padding: 3px 7px; text-align: left; vertical-align: top; } th { background: #f0f2f5; }
+  pre { background: #f5f6f8; padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; font-size: 9pt; break-inside: avoid; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 9pt; background: #f0f2f5; padding: 0 3px; border-radius: 3px; } pre code { background: none; padding: 0; }
+  blockquote { margin: 0; padding: 2px 12px; border-left: 3px solid #2f6fde; color: #4a525c; }
+  .link { color: #2f6fde; } hr { border: 0; border-top: 1px solid #d0d5db; }`;
+function printPdf(title, bodyHtml) {
+  // In-app hash links mean nothing inside a PDF: keep their text, drop the link.
+  const html = bodyHtml.replace(/<a href="#[^"]*"[^>]*>([\s\S]*?)<\/a>/g, '<span class="link">$1</span>');
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  doc.open();
+  doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body>${html}</body></html>`);
+  doc.close();
+  const prevTitle = document.title; document.title = title; // some browsers name the file after the top window
+  setTimeout(() => {
+    frame.contentWindow.focus(); frame.contentWindow.print();
+    setTimeout(() => { document.title = prevTitle; frame.remove(); }, 1000);
+  }, 50);
+}
+const pdfName = (path) => path.split("/").pop().replace(/\.[^.]+$/, "");
+const printMeta = (path) => `<div class="doc-meta">${esc(path)} · exported ${new Date().toISOString().slice(0, 10)}</div>`;
 
 function sortableTable(container, columns, rows, opts = {}) {
   let key = opts.sortKey, dir = opts.sortDir || -1;
@@ -130,7 +162,7 @@ async function strategyDetail(s) {
         ${s.headerComplete ? "" : `<span class="badge bad">header incomplete (author, hypothesis, version)</span>`}
       </div>
     </div>
-    <div class="panel"><h2>Hypothesis</h2>
+    <div class="panel"><div class="row"><h2 style="margin:0">Hypothesis</h2><span class="spacer"></span>${h.hypothesis || s.docstring || s.hypothesisDoc ? `<button class="ghost small" id="hyp-pdf" title="Hypothesis, docstring and research note as PDF">⬇ PDF</button>` : ""}</div>
       ${h.hypothesis ? `<p><b>${esc(h.hypothesis)}</b></p>` : ""}
       ${s.docstring ? `<pre class="docstring">${esc(s.docstring)}</pre>` : ""}
       ${s.hypothesisDoc ? `<details open><summary>Research note: ${esc(s.hypothesisDoc)} · <a href="#/research?path=${encodeURIComponent(s.hypothesisDoc)}">open</a></summary><div class="md" id="hyp-doc">Loading…</div></details>` : ""}
@@ -140,6 +172,16 @@ async function strategyDetail(s) {
     <div class="panel"><h2>Results for this strategy file</h2><div id="strat-runs"></div></div>
     <div class="panel"><details><summary>Source (${s.source.split("\n").length} lines)</summary><pre class="source mono">${esc(s.source)}</pre></details></div>`;
   if (s.hypothesisDoc) api(`/api/file?path=${encodeURIComponent(s.hypothesisDoc)}`).then((f) => el("hyp-doc").innerHTML = Markdown.render(f.text, f.path)).catch((e) => el("hyp-doc").textContent = e.message);
+  if (el("hyp-pdf")) el("hyp-pdf").onclick = async () => {
+    let note = "";
+    if (s.hypothesisDoc) {
+      try { const f = await api(`/api/file?path=${encodeURIComponent(s.hypothesisDoc)}`); note = `<h2>Research note: ${esc(f.path)}</h2>${Markdown.render(f.text, f.path)}`; }
+      catch (e) { note = `<p><em>Research note ${esc(s.hypothesisDoc)} could not be loaded: ${esc(e.message)}</em></p>`; }
+    }
+    const meta = [h.author && `author: ${esc(h.author)}`, h.version && `v${esc(h.version)}`, h.date && esc(h.date)].filter(Boolean).join(" · ");
+    printPdf(`${pdfName(s.path)} - hypothesis`, `${printMeta(s.path)}<h1>Hypothesis: ${esc(pdfName(s.path))}</h1>${meta ? `<p class="doc-meta">${meta}</p>` : ""}` +
+      `${h.hypothesis ? `<p><b>${esc(h.hypothesis)}</b></p>` : ""}${s.docstring ? `<pre>${esc(s.docstring)}</pre>` : ""}${note}`);
+  };
 
   const keys = [...new Set(s.classes.flatMap((c) => Object.keys(c.params)))];
   const tbl = el("class-table");
@@ -196,7 +238,7 @@ async function resultView(params) {
       ${m.strategy ? `<a href="#/run?${qs({ strategy: m.strategy, cls: (m.strategyClass || "").split(" ")[0] || "Strategy", data: m.data, timeframe: m.timeframe })}"><button class="ghost small">Re-run</button></a>` : ""}</div>
     <div class="subtitle">${esc(s.path)} · ${date(s.start)} → ${date(s.end)} (${num(e.days, 1)} days)${s.hasMetadata ? "" : " · <span class='warn'>legacy result without metadata: inputs and costs unknown</span>"}</div>
     <div class="cards">
-      ${card("Net return", signed(r.total_return_percent, 2, "%"), `$${num(r.initial_balance)} → $${num(r.final_balance)}`)}
+      <div class="card" style="grid-column:span 2;grid-row:span 2"><div class="label">Net return</div><div class="value">${signed(r.total_return_percent, 2, "%")}</div><div class="hint">$${num(r.initial_balance)} → $${num(r.final_balance)}</div><div class="hint" id="bench">Loading benchmarks…</div></div>
       ${card("CAGR", pct(e.cagrPercent))}
       ${card("Max drawdown", pct(r.max_drawdown_percent), `longest ${num(e.longestDrawdownDays, 1)} d`)}
       ${card("Sharpe / Sortino", `${num(e.sharpe)} / ${num(e.sortino)}`, "daily, √365")}
@@ -219,7 +261,7 @@ async function resultView(params) {
       <div class="muted" style="font-size:12px;margin:4px 0 8px">Drag to zoom · double-click to reset · click a trade row below to jump to it. ▲ long entry, ▼ short entry, ✕ exit.</div>
       <div class="chart tall" id="c-price"></div><div id="price-status" class="muted" style="font-size:12px"></div></div>
     <div class="grid two">
-      <div class="panel"><div class="row" style="align-items:baseline;flex-wrap:wrap;gap:6px 14px"><h2 style="margin:0">Monthly returns</h2><span class="spacer"></span><span id="month-stats" class="muted" style="font-size:12px"></span><label class="muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="month-trades-toggle">Show trades by month</label></div><div id="heatmap" class="hide-month-trades"></div></div>
+      <div class="panel"><div class="row" style="align-items:baseline;flex-wrap:wrap;gap:6px 14px"><h2 style="margin:0">Monthly returns</h2><span class="spacer"></span><span id="month-stats" class="muted" style="font-size:12px"></span><label class="muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="month-trades-toggle">Show trades by month</label><label class="muted" id="month-bh-label" style="font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="month-bh-toggle" disabled>Compare with buy &amp; hold</label></div><div id="heatmap" class="hide-month-trades"></div></div>
       <div class="panel"><h2>Trade P&amp;L distribution</h2><div class="chart short" id="c-hist"></div>
         <h3>Daily stats</h3><table class="kv"><tbody>
           <tr><td>Best / worst day</td><td>${signed(e.bestDayPercent, 2, "%")} / ${signed(e.worstDayPercent, 2, "%")}</td></tr>
@@ -238,22 +280,50 @@ async function resultView(params) {
   Charts.line(el("c-equity"), { series: [{ name: "Equity", points: d.series.equity, fill: true, fillBase: r.initial_balance }], yFormat: (v) => num(v, 0) });
   Charts.line(el("c-dd"), { series: [{ name: "Drawdown", points: d.series.drawdown, color: getComputedStyle(document.documentElement).getPropertyValue("--neg"), fill: true }], yFormat: (v) => `${num(v, 1)}%`, includeZero: true });
 
-  // monthly heatmap
-  const months = {}; d.monthly.forEach((x) => { const [y, mo] = x.month.split("-"); (months[y] ||= {})[+mo] = { r: x.returnPercent, n: x.trades ?? 0, a: x.activeTrades ?? 0 }; });
+  // monthly heatmap; with the toggle on, each cell also shows the asset's buy & hold return for that month
+  const months = {}; d.monthly.forEach((x) => { const [y, mo] = x.month.split("-"); (months[y] ||= {})[+mo] = { r: x.returnPercent, n: x.trades ?? 0, a: x.activeTrades ?? 0, key: x.month }; });
   const maxAbs = Math.max(0.01, ...d.monthly.map((x) => Math.abs(x.returnPercent)));
   const tradesLabel = (a, n) => `<div class="month-trades" style="font-size:10px;opacity:.75;padding:0;white-space:nowrap">${a}a · ${n}c</div>`;
+  const bhLabel = (v) => `<div style="font-size:10px;opacity:.8;padding:0;white-space:nowrap;font-style:italic">${v === undefined || v === null ? "–" : (v > 0 ? "+" : "") + num(v, 1)}</div>`;
+  const compound = (values) => (values.reduce((a, v) => a * (1 + v / 100), 1) - 1) * 100;
   const activeByYear = d.stats.activeTradesByYear || {};
-  const cell = (x) => { if (x === undefined) return "<div></div>"; const v = x.r, c = v >= 0 ? "var(--pos)" : "var(--neg)";
-    return `<div title="${num(v, 2)}% · ${x.a} trades activos · ${x.n} cerrados" style="color:${Math.abs(v) / maxAbs > 0.45 ? "#fff" : "var(--text)"};background:color-mix(in srgb, ${c} ${Math.round(12 + 78 * Math.abs(v) / maxAbs)}%, transparent)">${num(v, 1)}${tradesLabel(x.a, x.n)}</div>`; };
   const mPos = d.monthly.filter((x) => x.returnPercent > 0).length, mNeg = d.monthly.filter((x) => x.returnPercent < 0).length, mN = d.monthly.length;
   const avgOf = (k) => mN ? d.monthly.reduce((acc, x) => acc + (x[k] ?? 0), 0) / mN : null;
-  el("month-stats").innerHTML = mN ? `<span title="Months with return > 0 over all ${mN} months">Positive months <b>${pct(mPos / mN * 100, 1)}</b></span> · ` +
-    `<span title="${mN - mPos - mNeg} flat months (0%) not counted">Months <b class="pos">${mPos}</b> + / <b class="neg">${mNeg}</b> −</span> · ` +
-    `<span title="Arithmetic mean over all ${mN} months">Avg month <b class="${avgOf("returnPercent") >= 0 ? "pos" : "neg"}">${signed(avgOf("returnPercent"), 2, "%")}</b> (${signed(avgOf("pnl"))})</span>` : "";
   const totalTrades = d.monthly.reduce((a, x) => a + (x.trades ?? 0), 0);
-  el("heatmap").innerHTML = `<div class="heatmap" style="grid-template-columns:44px repeat(12,1fr) 56px"><div class="h"></div>${"JFMAMJJASOND".split("").map((c) => `<div class="h">${c}</div>`).join("")}<div class="h">Year</div>${Object.entries(months).map(([y, ms]) =>
-    `<div class="h">${y}</div>${Array.from({ length: 12 }, (_, i) => cell(ms[i + 1])).join("")}<div class="h"><b>${num((Object.values(ms).reduce((a, x) => a * (1 + x.r / 100), 1) - 1) * 100, 1)}</b>${tradesLabel(activeByYear[y] ?? 0, Object.values(ms).reduce((a, x) => a + x.n, 0))}</div>`).join("")}</div>
-    <div class="muted" style="font-size:12px;margin-top:8px">Return % per month, marked to market (includes open positions).<span class="month-trades"> <b>a</b> = trades open at any point in the month (a long trade counts in every month it spans), <b>c</b> = trades closed that month.</span> Total: <b>${totalTrades}</b> trades.</div>`;
+  let bhMonthly = null, showBh = false;
+  const renderHeatmap = () => {
+    const bh = showBh && bhMonthly ? bhMonthly : null;
+    const cell = (x) => { if (x === undefined) return "<div></div>"; const v = x.r, c = v >= 0 ? "var(--pos)" : "var(--neg)", b = bh ? bh[x.key] : undefined;
+      const tip = `${num(v, 2)}% · ${x.a} trades activos · ${x.n} cerrados${bh && b != null ? ` · buy & hold ${num(b, 2)}% · diff ${v - b > 0 ? "+" : ""}${num(v - b, 2)} pp` : ""}`;
+      return `<div title="${tip}" style="color:${Math.abs(v) / maxAbs > 0.45 ? "#fff" : "var(--text)"};background:color-mix(in srgb, ${c} ${Math.round(12 + 78 * Math.abs(v) / maxAbs)}%, transparent)">${num(v, 1)}${bh ? bhLabel(b) : ""}${tradesLabel(x.a, x.n)}</div>`; };
+    const compared = bh ? d.monthly.filter((x) => bh[x.month] != null) : [];
+    const beat = compared.filter((x) => x.returnPercent > bh[x.month]).length;
+    el("month-stats").innerHTML = mN ? `<span title="Months with return > 0 over all ${mN} months">Positive months <b>${pct(mPos / mN * 100, 1)}</b></span> · ` +
+      `<span title="${mN - mPos - mNeg} flat months (0%) not counted">Months <b class="pos">${mPos}</b> + / <b class="neg">${mNeg}</b> −</span> · ` +
+      `<span title="Arithmetic mean over all ${mN} months">Avg month <b class="${avgOf("returnPercent") >= 0 ? "pos" : "neg"}">${signed(avgOf("returnPercent"), 2, "%")}</b> (${signed(avgOf("pnl"))})</span>` +
+      (compared.length ? ` · <span title="Months where the strategy returned more than buy & hold, over the ${compared.length} months both cover">Beat B&amp;H <b>${beat}</b>/${compared.length} (${pct(beat / compared.length * 100, 0)})</span>` : "") : "";
+    el("heatmap").innerHTML = `<div class="heatmap" style="grid-template-columns:44px repeat(12,minmax(0,1fr)) 56px"><div class="h"></div>${"JFMAMJJASOND".split("").map((c) => `<div class="h">${c}</div>`).join("")}<div class="h">Year</div>${Object.entries(months).map(([y, ms]) => {
+      const bhYear = bh ? Object.values(ms).map((x) => bh[x.key]).filter((v) => v != null) : [];
+      return `<div class="h">${y}</div>${Array.from({ length: 12 }, (_, i) => cell(ms[i + 1])).join("")}<div class="h"><b>${num(compound(Object.values(ms).map((x) => x.r)), 1)}</b>${bh ? bhLabel(bhYear.length ? compound(bhYear) : undefined) : ""}${tradesLabel(activeByYear[y] ?? 0, Object.values(ms).reduce((a, x) => a + x.n, 0))}</div>`; }).join("")}</div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Return % per month, marked to market (includes open positions).${bh ? " Second line in italics = buy &amp; hold of the asset that month (1x, no costs); cell colour stays the strategy's." : ""}<span class="month-trades"> <b>a</b> = trades open at any point in the month (a long trade counts in every month it spans), <b>c</b> = trades closed that month.</span> Total: <b>${totalTrades}</b> trades.</div>`;
+  };
+  renderHeatmap();
+  el("month-bh-toggle").onchange = (ev) => { showBh = ev.target.checked; renderHeatmap(); };
+
+  // benchmarks over the same span: S&P 500 and buy & hold of the traded asset (loaded apart, the data file can be large)
+  api(`/api/benchmarks?path=${encodeURIComponent(params.path)}`).then((b) => {
+    if (!el("bench")) return; // the user left this view
+    const pp = (v, goodWhenNegative) => v === null || v === undefined ? "–" : `<span class="${(goodWhenNegative ? -v : v) > 0 ? "pos" : v ? "neg" : ""}">${v > 0 ? "+" : ""}${num(v, 1)}</span>`;
+    const row = (x, label, why) => x
+      ? `<tr title="${esc(`${x.name}: ${date(x.start)} → ${date(x.end)} · ${x.note || ""}`)}"><td>${label}</td><td class="num">${signed(x.returnPercent, 1, "%")}</td><td class="num">${pp(x.returnDiff)}</td><td class="num">${pct(x.maxDrawdownPercent, 1)}</td><td class="num">${pp(x.drawdownDiff, true)}</td></tr>`
+      : `<tr title="${esc(why || "")}"><td>${label}</td><td class="num" colspan="4">not available</td></tr>`;
+    el("bench").innerHTML = `<table class="bench"><thead><tr><th title="Same period as the backtest, unlevered, no costs">Reference</th><th class="num">Return</th><th class="num" title="Strategy return minus reference return, in percentage points">Δ ret</th><th class="num" title="Close-to-close max drawdown of the reference">Max DD</th><th class="num" title="Strategy max drawdown minus reference max drawdown, in percentage points (negative = the strategy drew down less)">Δ DD</th></tr></thead><tbody>
+      <tr><td>Strategy</td><td class="num">${signed(r.total_return_percent, 1, "%")}</td><td></td><td class="num">${pct(r.max_drawdown_percent, 1)}</td><td></td></tr>
+      ${row(b.sp500, "S&amp;P 500", b.errors.sp500)}${row(b.buyHold, "Buy &amp; hold", b.errors.buyHold)}</tbody></table>`;
+    const toggle = el("month-bh-toggle");
+    if (b.buyHold) { bhMonthly = b.buyHold.monthly; toggle.disabled = false; }
+    else el("month-bh-label").title = `Buy & hold not available: ${b.errors.buyHold || "no data"}`;
+  }).catch((error) => { if (el("bench")) el("bench").innerHTML = `<span class="err">Benchmarks: ${esc(error.message)}</span>`; });
 
   el("month-trades-toggle").onchange = (ev) => el("heatmap").classList.toggle("hide-month-trades", !ev.target.checked);
 
@@ -554,12 +624,14 @@ async function research(params) {
   try {
     const f = await api(`/api/file?path=${encodeURIComponent(path)}`);
     const related = OV.strategies.filter((s) => s.hypothesisDoc === f.path);
-    const head = `<div class="row" style="margin-bottom:8px"><span class="badge">${esc(f.path)}</span>${related.map((s) => `<a class="badge accent" href="#/strategies?path=${encodeURIComponent(s.path)}">strategy: ${esc(s.path)}</a>`).join("")}</div>`;
+    const isMd = f.path.endsWith(".md");
+    const head = `<div class="row" style="margin-bottom:8px"><span class="badge">${esc(f.path)}</span>${related.map((s) => `<a class="badge accent" href="#/strategies?path=${encodeURIComponent(s.path)}">strategy: ${esc(s.path)}</a>`).join("")}<span class="spacer"></span>${isMd ? `<button class="ghost small" id="note-pdf" title="Download this note as PDF">⬇ PDF</button>` : ""}</div>`;
     let body;
     if (f.path.endsWith(".md")) body = `<div class="md">${Markdown.render(f.text, f.path)}</div>`;
     else if (f.path.endsWith(".json")) { let t = f.text; try { t = JSON.stringify(JSON.parse(t), null, 2); } catch (_) { /* raw */ } body = `<pre class="source mono">${esc(t.length > 400000 ? t.slice(0, 400000) + "\n…truncated" : t)}</pre>`; }
     else body = `<pre class="source mono">${esc(f.text)}</pre>`;
     el("note").innerHTML = head + body;
+    if (isMd) el("note-pdf").onclick = () => printPdf(pdfName(f.path), printMeta(f.path) + Markdown.render(f.text, f.path));
   } catch (err) { el("note").innerHTML = `<div class="err">${esc(err.message)}</div>`; }
 }
 

@@ -1,6 +1,6 @@
-# author: Claude Opus 5.5
+# author: Claude Opus 5.5, Claude Fable 5.2
 # hypothesis: n/a (tooling) - index strategies, results, research notes and data for the dashboard
-# version: 1.0.0
+# version: 1.1.0
 
 """Discovery of project files and statistics for engine result JSON."""
 
@@ -554,6 +554,107 @@ def result_detail(path):
     detail["fillCount"] = len(data["trade"].get("tradeHistory") or [])
     detail["rejected"] = data["trade"].get("rejectedOrders") or []
     return detail
+
+
+# --------------------------------------------------------------------------- benchmarks
+
+SP500_DAILY = "data/spx_daily_yahoo.csv"
+_sp500_cache = {}
+
+
+def _sp500_daily():
+    """Daily S&P 500 closes as (times, price close, total-return close)."""
+    path = PROJECT_ROOT / SP500_DAILY
+    key = path.stat().st_mtime_ns
+    if _sp500_cache.get("key") != key:
+        frame = pd.read_csv(path, parse_dates=["date"]).dropna(subset=["close"]).sort_values("date")
+        times = frame["date"].dt.tz_localize("UTC").astype("datetime64[s, UTC]").astype("int64")  # 00:00 UTC of each session
+        total = frame["total_return_close"] if "total_return_close" in frame else pd.Series(float("nan"), index=frame.index)
+        _sp500_cache.update(key=key, value=(times.to_numpy(), frame["close"].to_numpy(float), total.to_numpy(float)))
+    return _sp500_cache["value"]
+
+
+def _benchmark(name, base, times, closes, strategy_return, strategy_drawdown, note=None):
+    """Buy-and-hold statistics for one unlevered unit bought at ``base`` and marked at ``closes``."""
+    peak, max_dd, drawdowns = base, 0.0, []
+    for value in closes:
+        peak = max(peak, value)
+        drawdowns.append(-(peak - value) / peak * 100)
+        max_dd = max(max_dd, (peak - value) / peak * 100)
+    total = (closes[-1] / base - 1) * 100
+    index = pd.to_datetime(pd.Series(times), unit="s", utc=True)
+    # Shift by one second so a bar stamped exactly at midnight belongs to the month it closes.
+    month_end = pd.Series(closes, index=index - pd.Timedelta(seconds=1)).resample("ME").last().dropna()
+    monthly, previous = {}, base
+    for stamp, value in month_end.items():
+        monthly[stamp.strftime("%Y-%m")] = (value / previous - 1) * 100
+        previous = value
+    return _clean({
+        "name": name, "note": note, "start": int(times[0]), "end": int(times[-1]),
+        "returnPercent": total, "maxDrawdownPercent": max_dd,
+        "returnDiff": strategy_return - total if strategy_return is not None else None,
+        "drawdownDiff": strategy_drawdown - max_dd if strategy_drawdown is not None else None,
+        "monthly": monthly,
+        "equityIndex": downsample(times, [value / base for value in closes]),
+    })
+
+
+def result_benchmarks(path):
+    """S&P 500 and asset buy-and-hold over the span of a result, for reference next to the strategy."""
+    import numpy as np
+
+    data = load_result(path)
+    if not _is_engine_result(data):
+        raise PathError("Not an engine result JSON.")
+    backtest = data["backtest"]
+    curve = backtest.get("equityCurve") or []
+    out = {"sp500": None, "buyHold": None, "errors": {}}
+    if len(curve) < 2:
+        return out
+    start, end = int(curve[0]["time"]), int(curve[-1]["time"])
+    report = backtest.get("report") or {}
+    strategy_return = _finite(report.get("total_return_percent"))
+    strategy_drawdown = _finite(report.get("max_drawdown_percent"))
+    metadata = backtest.get("metadata") or {}
+
+    try:
+        times, close, total = _sp500_daily()
+        # Matched by calendar day: entry at the last close before the backtest's first day, exit at the
+        # close of its last day.
+        lo = int(np.searchsorted(times, start - start % 86400, "left")) - 1
+        hi = int(np.searchsorted(times, end, "right"))
+        if lo < 0 or hi - lo < 2:
+            raise ValueError("No S&P 500 data for this period.")
+        use_total = bool(np.isfinite(total[lo:hi]).all())
+        values = (total if use_total else close)[lo:hi]
+        note = "total return (dividends reinvested)" if use_total else "price index (no dividends)"
+        if end - times[hi - 1] > 5 * 86400:
+            note += f"; data ends {pd.Timestamp(int(times[hi - 1]), unit='s').date()}"
+        # Sessions are stamped 20:00 UTC, about the New York close.
+        out["sp500"] = _benchmark("S&P 500", float(values[0]), [int(t) + 72000 for t in times[lo + 1:hi]],
+                                  [float(v) for v in values[1:]], strategy_return, strategy_drawdown, note)
+    except (OSError, ValueError, KeyError) as error:
+        out["errors"]["sp500"] = str(error)
+
+    try:
+        if not metadata.get("data"):
+            raise ValueError("Result has no data file in its metadata.")
+        config = metadata.get("config") or {}
+        times, values = load_candles(metadata["data"], metadata.get("timeframe") or None,
+                                     source_timeframe=config.get("source_timeframe") or None,
+                                     timestamp_unit=metadata.get("timestampUnit") or config.get("timestamp_unit") or None)
+        lo = int(np.searchsorted(times, start, "left"))
+        hi = int(np.searchsorted(times, end, "right"))
+        if hi - lo < 2:
+            raise ValueError("The data file does not cover this result.")
+        # Bought at the first bar's open, marked at every close, no costs and no leverage.
+        bar = int(times[lo + 1] - times[lo])
+        out["buyHold"] = _benchmark(f"Buy & hold {result_symbol(path, metadata)}", float(values[lo, 0]),
+                                    [int(t) + bar for t in times[lo:hi]], [float(v) for v in values[lo:hi, 3]],
+                                    strategy_return, strategy_drawdown, "1x, no costs")
+    except Exception as error:  # a missing or unreadable data file must not break the result page
+        out["errors"]["buyHold"] = str(error)
+    return out
 
 
 # --------------------------------------------------------------------------- candles

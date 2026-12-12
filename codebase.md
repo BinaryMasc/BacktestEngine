@@ -28,7 +28,7 @@ The engine cancels an order queued on the final candle, because there is no next
 
 ## Design boundaries
 
-The broker intentionally supports a single net position and market orders only. It validates positive finite prices, quantities, balances, and leverage; slippage and commission are non-negative decimal rates. Position P&L is net of both entry and exit fees.
+The broker intentionally supports a single net position and market orders only. `resize_position` changes the size of that position by trading the difference. It validates positive finite prices, quantities, balances, and leverage; slippage and commission are non-negative decimal rates. Position P&L is net of both entry and exit fees.
 
 The broker checks entry affordability and supports optional equity-based sizing and maintenance liquidation on observed opens and closes. The README defines the timing and accounting rules. Each repeat run starts with a fresh broker, strategy instance and reporter.
 

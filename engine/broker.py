@@ -51,6 +51,9 @@ class Position:
     margin_required: float
     entry_fee: float
     funding_paid: float = 0.0
+    realized_gross: float = 0.0     # gross P&L already realised by partial reductions
+    exit_fees: float = 0.0          # commissions paid on partial reductions
+    resizes: int = 0
     trades: list[str] = field(default_factory=list)
 
 
@@ -193,6 +196,19 @@ class Broker:
             return False
         return self._queue_order("sell", size)
 
+    def resize_position(self, size):
+        """Queue a change of the open position to ``size`` base units at the next open.
+
+        Only the difference is traded: an increase is bought (sold, for a
+        short) and averaged into the entry price, a decrease realises P&L on
+        the part given up. Slippage and commission apply to the difference.
+        Returns ``False`` when there is no position or an order is pending.
+        """
+        size = _positive_number(size, "size")
+        if not self.position:
+            return False
+        return self._queue_order("resize", size)
+
     def close_position(self):
         """Queue a close for the next candle's open."""
         if not self.position:
@@ -221,6 +237,8 @@ class Broker:
                 self._reject_order(order, "no open position")
                 return False
             return self._close_position_now()
+        if order.side == "resize":
+            return self._resize_position_now(order)
 
         target_side = "long" if order.side == "buy" else "short"
         if self.position and self.position.side == target_side:
@@ -294,6 +312,48 @@ class Broker:
         position.trades.append(trade_id)
         return True
 
+    def _resize_position_now(self, order):
+        position = self.position
+        if not position:
+            self._reject_order(order, "no open position")
+            return False
+        if self.current_price is None:
+            raise RuntimeError("Cannot fill an order without a market price.")
+        change = order.size - position.size
+        if change == 0:
+            return True
+        long = position.side == "long"
+        if change > 0:
+            price = self.current_price * (1 + self.slippage if long else 1 - self.slippage)
+            fee = change * price * self.commission
+            margin = change * price / self.leverage
+            equity = self.current_balance
+            if position.margin_required + margin + fee > equity:
+                self._reject_order(order, "insufficient cash for margin and entry commission")
+                return False
+            self.peak_entry_leverage = max(self.peak_entry_leverage, order.size * price / equity)
+            position.entry_price = (position.entry_price * position.size + price * change) / order.size
+            position.margin_required += margin
+            position.entry_fee += fee
+            self.cash -= fee
+            realized = -fee
+        else:
+            quantity = -change
+            price = self.current_price * (1 - self.slippage if long else 1 + self.slippage)
+            gross = (price - position.entry_price) * quantity * (1 if long else -1)
+            fee = quantity * price * self.commission
+            position.margin_required *= order.size / position.size
+            position.realized_gross += gross
+            position.exit_fees += fee
+            self.cash += gross - fee
+            realized = gross - fee
+        position.size = order.size
+        position.resizes += 1
+        bought = (change > 0) == long
+        position.trades.append(self._log_trade("buy" if bought else "sell", price, abs(change), realized,
+                                               position.size, position.entry_price, fee=fee))
+        return True
+
     def _close_position_now(self):
         if not self.position:
             return False
@@ -312,6 +372,9 @@ class Broker:
 
         exit_fee = exit_price * position.size * self.commission
         exit_trade_pnl = gross_pnl - exit_fee
+        # Partial reductions already moved their share into cash; the record covers the whole position.
+        gross_pnl += position.realized_gross
+        exit_fee += position.exit_fees
         net_pnl = gross_pnl - position.entry_fee - exit_fee - position.funding_paid
         self.cash += exit_trade_pnl
 
@@ -342,6 +405,8 @@ class Broker:
             "trades": position.trades,
             "balance_after": self.cash,
         }
+        if position.resizes:
+            finished_position["resizes"] = position.resizes
         self.trade_history.append(finished_position)
         self.position = None
         return True
