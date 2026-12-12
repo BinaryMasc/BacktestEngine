@@ -1,6 +1,6 @@
 # author: Claude Opus 5.5, Claude Fable 5.2
 # hypothesis: n/a (tooling) - serve the research dashboard privately on the loopback interface
-# version: 1.1.0
+# version: 1.2.0
 
 """Loopback-only HTTP server for the research dashboard (standard library only)."""
 
@@ -236,6 +236,8 @@ class Handler(SimpleHTTPRequestHandler):
             return catalog.list_strategies()
         if path == "/api/results":
             return catalog.list_results()
+        if path == "/api/research/search":
+            return catalog.search_research(query.get("q", "")[:200])
         if path == "/api/result":
             return catalog.result_detail(resolve_project_path(query.get("path")))
         if path == "/api/benchmarks":

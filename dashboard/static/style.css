@@ -1,4 +1,4 @@
-/* author: Claude Opus 5.5, Claude Fable 5.2 | hypothesis: n/a (tooling) - dashboard styles | version: 1.1.0 */
+/* author: Claude Opus 5.5, Claude Fable 5.2 | hypothesis: n/a (tooling) - dashboard styles | version: 1.2.1 */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f0f2f5; --border: #dde1e7;
   --text: #1b1f24; --muted: #66707c; --accent: #2f6fde; --accent-soft: #e4edfc;
@@ -59,6 +59,11 @@ h3 { font-size: 14.5px; margin: 16px 0 8px; }
 .list a.active { background: var(--accent-soft); color: var(--accent); }
 .list .group { font-size: 11px; text-transform: uppercase; color: var(--muted); padding: 10px 10px 4px; letter-spacing: .05em; }
 .list small { display: block; color: var(--muted); }
+.list .search { position: sticky; top: 0; background: var(--panel); padding-bottom: 6px; z-index: 1; }
+.list .search input { width: 100%; box-sizing: border-box; }
+.list .search .hint { font-size: 11.5px; color: var(--muted); padding: 4px 2px 0; min-height: 1em; }
+.list small.snippet { margin-top: 2px; font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; }
+mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px; padding: 0 1px; }
 
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -86,7 +91,7 @@ button:disabled { opacity: .5; cursor: default; }
 button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); font-weight: 500; padding: 5px 10px; }
 button.ghost:hover { color: var(--text); background: var(--panel-2); }
 button.small { padding: 3px 9px; font-size: 12.5px; }
-select, input[type=text], input[type=number] { background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+select, input[type=text], input[type=number], input[type=search] { background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
   padding: 6px 8px; min-width: 0; }
 .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
@@ -134,3 +139,6 @@ details summary { cursor: pointer; color: var(--muted); margin: 6px 0; }
 .bench { margin-top: 6px; border-top: 1px solid var(--border); }
 .bench th, .bench td { padding: 2px 4px; border: 0; font-size: 11.5px; position: static; background: none; }
 .bench th { font-size: 10px; } .bench td:first-child { white-space: normal; } .bench td:first-child, .bench th:first-child { padding-left: 0; }
+:root[data-theme=dark] { color-scheme: dark; }
+input::placeholder { color: var(--muted); opacity: 1; }
+input[type=search]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }

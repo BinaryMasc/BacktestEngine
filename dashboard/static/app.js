@@ -1,6 +1,6 @@
 // author: Claude Opus 5.5, Claude Fable 5.2
 // hypothesis: n/a (tooling) - single-page dashboard: strategies, hypotheses, results, comparisons, runs and tests
-// version: 1.1.0
+// version: 1.2.0
 "use strict";
 
 const { esc } = Charts;
@@ -610,16 +610,50 @@ function watchJob(id) {
 }
 
 // ------------------------------------------------------------------ research notes
+let researchQuery = ""; // kept across note navigation so the filtered list survives opening a result
+document.addEventListener("keydown", (e) => {
+  const box = el("note-search");
+  if (e.key === "/" && box && !e.target.closest("input,textarea,select") && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); box.focus(); box.select(); }
+});
 async function research(params) {
   await loadOverview();
   const notes = OV.research;
   const path = params.path || (notes[0] && notes[0].path);
-  const groups = {};
-  for (const n of notes) (groups[n.group] ||= []).push(n);
   app.innerHTML = `<div class="split">
-    <div class="panel list">${Object.entries(groups).map(([g, items]) => `<div class="group">${esc(g)}</div>${items.map((n) =>
-      `<a href="#/research?path=${encodeURIComponent(n.path)}" class="${n.path === path ? "active" : ""}">${esc(n.title)}<small>${esc(n.path.split("/").pop())}</small></a>`).join("")}`).join("") || '<div class="muted pad">No notes in trading-research-findings/.</div>'}</div>
+    <div class="panel list">
+      <div class="search"><input type="search" id="note-search" placeholder="Search notes…  ( / )" autocomplete="off" spellcheck="false" value="${esc(researchQuery)}"><div class="hint" id="note-search-hint"></div></div>
+      <div class="list" id="note-list"></div></div>
     <div class="panel" id="note">${path ? "Loading…" : ""}</div></div>`;
+  const terms = () => researchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  const mark = (text) => {
+    const t = terms(); if (!t.length) return esc(text);
+    const re = new RegExp(`(${t.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+    return String(text).split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
+  };
+  const renderList = (items, searching) => {
+    const groups = {};
+    for (const n of items) (groups[n.group] ||= []).push(n);
+    el("note-list").innerHTML = Object.entries(groups).map(([g, rows]) => `<div class="group">${esc(g)}</div>${rows.map((n) =>
+      `<a href="#/research?path=${encodeURIComponent(n.path)}" class="${n.path === path ? "active" : ""}">${mark(n.title)}<small>${mark(n.path.split("/").pop())}${n.count ? ` · ${n.count} match${n.count === 1 ? "" : "es"}` : ""}</small>${n.snippet ? `<small class="snippet">${mark(n.snippet)}</small>` : ""}</a>`).join("")}`).join("")
+      || `<div class="muted pad">${searching ? "No notes match." : "No notes in trading-research-findings/."}</div>`;
+    el("note-search-hint").textContent = searching ? `${items.length} of ${notes.length} notes` : "";
+  };
+  let seq = 0, timer = null;
+  const search = async () => {
+    const mine = ++seq;
+    if (!terms().length) return renderList(notes, false);
+    try {
+      const hits = await api(`/api/research/search?q=${encodeURIComponent(researchQuery)}`);
+      if (mine === seq && el("note-list")) renderList(hits, true);
+    } catch (err) { if (mine === seq && el("note-search-hint")) el("note-search-hint").textContent = err.message; }
+  };
+  const box = el("note-search");
+  box.oninput = () => { researchQuery = box.value; clearTimeout(timer); timer = setTimeout(search, 150); };
+  box.onkeydown = (e) => {
+    if (e.key === "Escape" && box.value) { box.value = ""; box.oninput(); }
+    else if (e.key === "Enter") { const first = el("note-list").querySelector("a"); if (first) location.hash = first.getAttribute("href"); }
+  };
+  search();
   if (!path) return;
   try {
     const f = await api(`/api/file?path=${encodeURIComponent(path)}`);

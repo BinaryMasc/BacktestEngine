@@ -1,6 +1,6 @@
 # author: Claude Opus 5.5, Claude Fable 5.2
 # hypothesis: n/a (tooling) - index strategies, results, research notes and data for the dashboard
-# version: 1.1.0
+# version: 1.2.0
 
 """Discovery of project files and statistics for engine result JSON."""
 
@@ -276,6 +276,32 @@ def list_research():
         group = relative.parts[0] if len(relative.parts) > 1 else "General"
         notes.append({"path": rel(path), "title": title, "group": group})
     return notes
+
+
+def search_research(query, snippet_radius=70):
+    """Notes containing every whitespace-separated term, best match first.
+
+    Matching is case-insensitive over the title, the file path and the body.
+    """
+    terms = [term for term in (query or "").lower().split() if term][:8]
+    if not terms:
+        return []
+    hits = []
+    for note in list_research():
+        text = (PROJECT_ROOT / note["path"]).read_text(encoding="utf-8", errors="replace")
+        body, heading = text.lower(), f'{note["title"]} {note["path"]}'.lower()
+        if not all(term in body or term in heading for term in terms):
+            continue
+        positions = [body.find(term) for term in terms if term in body]
+        snippet = ""
+        if positions:
+            at = min(positions)
+            start, end = max(0, at - snippet_radius), min(len(text), at + snippet_radius)
+            snippet = ("…" if start else "") + " ".join(text[start:end].split()) + ("…" if end < len(text) else "")
+        hits.append({**note, "count": sum(body.count(term) for term in terms), "snippet": snippet,
+                     "inTitle": all(term in heading for term in terms)})
+    hits.sort(key=lambda hit: (not hit["inTitle"], -hit["count"], hit["path"]))
+    return hits
 
 
 # --------------------------------------------------------------------------- results
